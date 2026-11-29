@@ -10,6 +10,7 @@ import { PLATFORMS } from "@/types";
 import { ClipActions } from "@/components/clip-actions";
 import { RecBundles } from "@/components/rec-bundles";
 import { WatchedMark } from "@/components/watched-mark";
+import { ShareButton } from "@/components/share-button";
 
 export const dynamic = "force-dynamic";
 
@@ -69,6 +70,8 @@ export default async function ClipPage({ params }: { params: Params }) {
           · {formatDate(c.publishedAt)}
         </p>
       </div>
+
+      <ShareButton path={`/clips/${c.videoId}`} text={`${c.title} — 버모아 키리누키`} />
 
       <ClipActions
         videoId={c.videoId}

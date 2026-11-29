@@ -11,6 +11,7 @@ import { YoutubeLiveBox, YoutubeVideos } from "@/components/youtube-videos";
 import { ClipGrid, ClipNotice, ClipTagChip } from "@/components/clip-card";
 import { PlayAllSongs, SongGrid, SongNotice } from "@/components/song-card";
 import { SocialLinksRow, SocialTab } from "@/components/profile-social";
+import { ShareButton } from "@/components/share-button";
 import { isIndexableProfile, profileDescription, profileTopics } from "@/lib/seo";
 import { PLATFORMS, type ChannelProfile } from "@/types";
 
@@ -198,6 +199,7 @@ export default async function VtuberProfilePage({
         {social ? <SocialLinksRow social={social} /> : null}
         {yt ? <YoutubeLiveBox yt={yt} /> : null}
       </header>
+      <ShareButton path={base} text={`${p.name} — 버모아`} />
 
       {/* 큐레이션 정보 */}
       {p.curated.bio || p.curated.schedule || p.curated.links?.length ? (

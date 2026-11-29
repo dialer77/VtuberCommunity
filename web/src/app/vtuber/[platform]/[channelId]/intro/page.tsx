@@ -5,6 +5,7 @@ import { getChannelProfile, getIntro } from "@/lib/data";
 import { PageHeader } from "@/components/page-header";
 import { ClipCard, ClipNotice } from "@/components/clip-card";
 import { PlayVideo } from "@/components/player/play-video";
+import { ShareButton } from "@/components/share-button";
 
 export const dynamic = "force-dynamic";
 
@@ -40,6 +41,7 @@ export default async function IntroPage({ params }: { params: Params }) {
         title={`${p.name} 처음이라면`}
         description={`${p.name}을(를) 처음 보는 분께 추천하는 키리누키 ${clips.length}개예요. 버모아 좋아요, 레전드·명곡 같은 대표 장면, 자주 하는 게임을 골고루 골랐어요.`}
       />
+      <ShareButton path={`${base}/intro`} text={`${p.name} 처음이라면 — 입문 키리누키 · 버모아`} />
       {first ? (
         <PlayVideo
           video={{ id: first.videoId, title: first.title, channel: first.channelTitle, queue: clips.slice(1).map((c) => c.videoId) }}
