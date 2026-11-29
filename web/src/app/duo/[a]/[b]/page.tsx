@@ -6,6 +6,7 @@ import { getDuo } from "@/lib/data";
 import { Avatar } from "@/components/avatar";
 import { ClipGrid, ClipNotice } from "@/components/clip-card";
 import { safeDecode } from "@/components/topic-view";
+import { ShareButton } from "@/components/share-button";
 
 export const dynamic = "force-dynamic";
 
@@ -87,6 +88,8 @@ export default async function DuoPageView({ params, searchParams }: { params: Pa
           <SharedChips title="같이 엮인 사건·밈" items={d.events} />
         </div>
       </header>
+
+      <ShareButton path={d.canonical} text={`${d.a.label} × ${d.b.label} 합방 클립 — 버모아`} />
 
       <section className="flex flex-col gap-3" aria-label="함께 나온 클립">
         <h2 className="text-sm font-bold text-muted">
