@@ -65,3 +65,9 @@ export function formatYmd(ymd: string): string {
 export function issueDate(issue: { eventDate: string | null; publishedAt: string }): string {
   return issue.eventDate ? `${issue.eventDate}T00:00:00+09:00` : issue.publishedAt;
 }
+
+/** 주 기간 "11월 23일 ~ 29일" / 달이 바뀌면 "11월 30일 ~ 12월 6일" (start·end = KST YYYY-MM-DD) */
+export function formatWeekRange(start: string, end: string): string {
+  const sameMonth = start.slice(5, 7) === end.slice(5, 7);
+  return `${formatYmd(start)} ~ ${sameMonth ? `${Number(end.slice(8))}일` : formatYmd(end)}`;
+}

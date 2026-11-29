@@ -4,7 +4,8 @@ import { notFound, redirect } from "next/navigation";
 import type { WeeklySummary } from "@/types";
 import { PLATFORMS } from "@/types";
 import { getWeekly } from "@/lib/data";
-import { formatCount, formatYmd } from "@/lib/format";
+import { formatCount, formatWeekRange, formatYmd } from "@/lib/format";
+import { ShareButton } from "@/components/share-button";
 import { ClipCard, ClipNotice } from "@/components/clip-card";
 import { SongGrid } from "@/components/song-card";
 import { EventLink, dayLabel, groupByDate } from "@/components/calendar-events";
@@ -14,10 +15,8 @@ export const dynamic = "force-dynamic";
 
 type Params = Promise<{ start: string }>;
 
-/** "11월 23일 ~ 29일" / 달이 바뀌면 "11월 30일 ~ 12월 6일" */
 function rangeText(w: Pick<WeeklySummary, "start" | "end">): string {
-  const sameMonth = w.start.slice(5, 7) === w.end.slice(5, 7);
-  return `${formatYmd(w.start)} ~ ${sameMonth ? `${Number(w.end.slice(8))}일` : formatYmd(w.end)}`;
+  return formatWeekRange(w.start, w.end);
 }
 
 function titleOf(w: WeeklySummary): string {
@@ -101,6 +100,7 @@ export default async function WeeklyPage({ params }: { params: Params }) {
             </span>
           ) : null}
         </div>
+        <ShareButton path={`/weekly/${w.start}`} text={`${titleOf(w)} — 버모아`} />
         <nav className="flex gap-2 text-sm" aria-label="다른 주">
           {w.prev ? (
             <Link href={`/weekly/${w.prev}`} className="rounded-md border border-border px-3 py-1 hover:border-accent/60">

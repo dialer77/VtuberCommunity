@@ -31,8 +31,9 @@
 ## 2. 지금 상태
 
 ### 완료
-- 검색 색인 정리 (2026-11-29): 구글 색인 2 / 발견됨-색인 안 됨 6,728 (11-26 점검)에 대응. 사이트맵을 내용 있는 페이지로 좁힘 — 프로필은 키리누키 3개 이상 또는 월간 시청시간 상위 300(4,128 → 시험 DB 기준 수백), 클립 상세는 버모아 좋아요·같은 사건·같은 원본 방송 클립이 있는 것만(6,187 → 1,386). 나머지 클립 상세는 `noindex, follow` (서버 `ClipRepo.isIndexableClip` 이 사이트맵과 같은 기준, 클립 상세 API `indexable`). 허브 canonical: 홈 `/`·`/ranking`(기간·기준 무관)·`/clips`(태그만 유지, 버튜버로 거른 목록은 noindex)·`/songs?kind=`·`/debut`·`/issue`·클립 상세
+- 검색 색인 정리 (2026-11-29): 구글 색인 2 / 발견됨-색인 안 됨 6,728 (11-26 점검)에 대응. 사이트맵을 내용 있는 페이지로 좁힘 — 프로필은 키리누키 3개 이상 또는 월간 시청시간 상위 300(운영 4,128 → 433), 클립 상세는 버모아 좋아요·같은 사건·같은 원본 방송 클립이 있는 것만(운영 6,187 → 1,386). 나머지 클립 상세는 `noindex, follow` (서버 `ClipRepo.isIndexableClip` 이 사이트맵과 같은 기준, 클립 상세 API `indexable`). 허브 canonical: 홈 `/`·`/ranking`(기간·기준 무관)·`/clips`(태그만 유지, 버튜버로 거른 목록은 noindex)·`/songs?kind=`·`/debut`·`/issue`·클립 상세
 - 이번 주 버튜버 (2026-11-29): `/weekly` → `/weekly/<그 주 월요일>` (KST 월~일). 화제의 클립(버모아 좋아요·같은 사건·같은 방송 클립 수, 한 채널·한 버튜버·한 사건 2개까지, 이유 표시)·사건·밈·많이 한 게임·자주 같이 나온 조합(→ 합방 조합 페이지)·시청시간 TOP 10(치지직·SOOP)·새로 데뷔·기념일·이슈·새 노래. 지난주/다음 주 이동, 사이트맵 최근 12주, 메뉴 "주간", 홈 카드. 서버 `server/src/weekly.ts`(`/api/weekly?start=`, 이번 주 10분·지난 주 6시간 캐시), 웹 `web/src/app/weekly/`. 시험: 운영 공개 API 로 만든 클립 6,187개 DB 에서 한 주 955개 클립 계산 121ms
+- 공유 카드 (2026-11-29): 페이지별 OG 이미지(1200×630) — 클립(썸네일·출연·대표 순간·게임·요약)·합방 조합·입문 모음·프로필·게임·사건·이번 주 버튜버·사이트 공통. 썸네일은 원본 그대로(비율 유지, 덮는 것 없음), YouTube 수치 없음, 카드마다 "버모아" 표기. 백엔드·썸네일이 실패하면 공통 카드로 (렌더 9초 제한, 정상 1시간·대체 5분 캐시). 글꼴은 Pretendard(OFL-1.1) 한글 2,350자 서브셋 TTF 2개를 "VMOA Card Sans" 로 이름 바꿔 포함(`web/src/lib/og/fonts/`, OFL·README), 그 밖의 글자는 next/og 가 Noto Sans KR 로 채움. 공유 버튼(휴대폰 Web Share·링크 복사·X 공유): 클립·합방·입문·프로필·주간. 코드 `web/src/lib/og/`, `web/src/components/share-button.tsx` (Orca 워커가 만들고 합침)
 - 사용자 DB 매일 백업 스크립트 (2026-11-29): `deploy\windows\backup-userdb.ps1` — pg_dump(사용자 지정 형식) → `pg_restore --list` 확인 → 최근 14개 유지, `-Install` 로 매일 04:00 작업 스케줄러 등록, `-List`. 비밀번호는 환경 변수로만. 복원 방법 `docs/user-accounts.md` "매일 자동 백업"
 - LIVE: 치지직·SOOP 수집, 태그 바(소속사·컨셉·콘텐츠), 버튜버 프로필 페이지
 - 랭킹: 실시간·오늘·주간·월간 (`channel_daily` 일별 집계)
@@ -62,6 +63,7 @@
 - [x] **YouTube API 키 등록** (2026-11-10 완료): 배포 PC `server\.env` 의 `YOUTUBE_API_KEY`. 교체할 때는 바탕화면 `youtube-key.txt` → `deploy\windows\setup-youtube.ps1` (`docs/youtube-api.md`). 키가 있으므로 공식 채널 연동이 자동으로 켜져 있음 (하루 보통 2,000단위 아래, 예산 8,000)
 - [ ] **유튜브 매핑 정리**: 배포 후 1~2시간이면 상위 200명 1회차가 끝남. `deploy\windows\youtube.ps1 pending` 으로 후보가 여럿·다시보기만·공용 채널인 버튜버를 `set`/`none` 으로 정리, `list nolink` 중 공식 채널이 있는 버튜버는 `set` (개발 PC 시험 기준 190명 중 확인필요 13명, 링크없음 41명)
 - [ ] **키리누키 확인** (배포 후 하루쯤): `deploy\windows\clips.ps1 status` 로 채널·클립이 쌓이는지, `recent 30` 으로 분류가 맞는지 보고, 클립 채널이 아닌 것은 `block`. 분류는 Claude 구독 토큰을 쓰므로 **이슈 수집 토큰 교체 전에는 실패할 수 있음** (30분 뒤 자동 재시도). 서버 `.env` 에 `ISSUES_ENABLED=1` 이 없으면 `CLIPS_ENABLED=1` 을 넣어야 켜짐
+- [ ] **공유 미리보기 확인** (배포 후): X(트윗 작성 창에 주소 붙여넣기)·카카오톡(나에게 보내기)에 클립·주간 주소를 붙여 카드가 뜨는지. 카카오는 예전 미리보기를 캐시하므로 처음이면 바로 뜸
 - [ ] **사용자 DB 백업 등록** (로그인 켜기 전에): 관리자 PowerShell 에서 `deploy\windows\backup-userdb.ps1 -Install -OutDir "<다른 디스크·클라우드 동기화 폴더>"` → `-List` 로 첫 백업 확인. pg_dump 실제 실행은 배포 PC 에서 처음 확인됨 (개발 PC 에는 pg_dump 가 없어 가짜 pg_dump 로 흐름만 시험)
 - [ ] **사용자 DB**: `deploy\windows\setup-userdb.ps1` (`docs/user-accounts.md` 1단계). 최애·알림에 더해 4단계(좋아요·재생목록·태그 투표)도 이게 있어야 켜짐
 - [ ] **구글 로그인**: Google OAuth 클라이언트 발급 → Vercel 환경변수 5개 → 재배포 (`docs/user-accounts.md` 2·3단계)
