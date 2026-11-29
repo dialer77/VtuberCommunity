@@ -27,6 +27,7 @@ import type {
   TopicPage,
   DuoPage,
   IntroClip,
+  WeeklySummary,
 } from "@/types";
 
 // 백엔드(자체 DB + API) 기본 주소. 배포 시 BACKEND_URL 로 주입.
@@ -290,11 +291,19 @@ export async function fetchSitemapEntries(): Promise<{
   topics: { kind: "game" | "event"; name: string; lastAt: string | null }[];
   duos: { path: string; weight: number }[];
   intros: { platform: Platform; channelId: string }[];
+  weeks: string[];
 }> {
   const res = await fetch(`${BASE}/api/sitemap`, { cache: "no-store", signal: AbortSignal.timeout(15000) });
   if (!res.ok) throw new Error(`backend /api/sitemap ${res.status}`);
-  const json = (await res.json()) as { channels?: []; clips?: []; topics?: []; duos?: []; intros?: [] };
-  return { channels: json.channels ?? [], clips: json.clips ?? [], topics: json.topics ?? [], duos: json.duos ?? [], intros: json.intros ?? [] };
+  const json = (await res.json()) as { channels?: []; clips?: []; topics?: []; duos?: []; intros?: []; weeks?: string[] };
+  return {
+    channels: json.channels ?? [],
+    clips: json.clips ?? [],
+    topics: json.topics ?? [],
+    duos: json.duos ?? [],
+    intros: json.intros ?? [],
+    weeks: json.weeks ?? [],
+  };
 }
 
 /** 관계도 — 한 점을 가운데 둔 연결 (없으면 null) */
@@ -381,4 +390,12 @@ export async function fetchSearch(q: {
   const res = await fetch(`${BASE}/api/search?${sp}`, fetchInit());
   if (!res.ok) throw new Error(`backend /api/search ${res.status}`);
   return (await res.json()) as SearchResponse;
+}
+
+/** 이번 주 버튜버 — start(그 주 아무 날, 없으면 이번 주). 볼 수 없는 주는 null */
+export async function fetchWeekly(start?: string): Promise<WeeklySummary | null> {
+  const res = await fetch(`${BASE}/api/weekly${start ? `?start=${encodeURIComponent(start)}` : ""}`, fetchInit());
+  if (res.status === 404) return null;
+  if (!res.ok) throw new Error(`backend /api/weekly ${res.status}`);
+  return (await res.json()) as WeeklySummary;
 }

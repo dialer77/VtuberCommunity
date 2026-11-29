@@ -18,11 +18,14 @@ type Params = Promise<{ videoId: string }>;
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
   const { videoId } = await params;
   const d = await getClip(videoId);
-  if (!d) return { title: "클립을 찾을 수 없음" };
+  if (!d) return { title: "클립을 찾을 수 없음", robots: { index: false, follow: true } };
   const who = d.clip.vtubers.map((v) => v.name).join(", ");
   return {
     title: d.clip.title,
     description: [who, d.clip.summary, d.clip.topic].filter(Boolean).join(" · ") || d.clip.title,
+    alternates: { canonical: `/clips/${encodeURIComponent(d.clip.videoId)}` },
+    // 좋아요·같은 사건·같은 방송이 없는 얇은 클립 상세는 검색에서 빼고 링크만 따라가게 (서버 사이트맵과 같은 기준)
+    ...(d.indexable === false ? { robots: { index: false, follow: true } } : {}),
   };
 }
 

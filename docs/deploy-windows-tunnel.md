@@ -40,6 +40,7 @@
 | `uninstall.ps1` | 제거 (DB·`.env` 는 남김, `-RemoveTunnel`: 터널 서비스도) |
 | `setup-issues.ps1` | 이슈 자동 수집 켜기 (Claude 구독 토큰) — [issue-collector.md](./issue-collector.md) |
 | `issues.ps1` | 이슈 관리 (status / list / hide / show / run) |
+| `backup-userdb.ps1` | 사용자 DB 매일 백업 (`-Install` 등록, `-List` 확인) — [user-accounts.md](./user-accounts.md) "매일 자동 백업" |
 
 자동 업데이트 규칙 (`run-server.ps1`):
 

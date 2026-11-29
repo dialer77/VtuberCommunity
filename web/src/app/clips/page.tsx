@@ -31,12 +31,15 @@ function href(q: { tag?: string; v?: string; page?: number; sort?: string; q?: s
 }
 
 export async function generateMetadata({ searchParams }: { searchParams: Search }): Promise<Metadata> {
-  const { tag, q } = await searchParams;
+  const { tag, q, v } = await searchParams;
   // 검색 결과 페이지는 검색엔진에 내보내지 않는다
   if (q?.trim()) return { title: `'${q.trim().slice(0, 40)}' 클립 검색`, robots: { index: false, follow: true } };
   const tags = tag ? await getClipTags() : [];
   const t = tags.find((x) => x.id === tag);
   return {
+    // 정렬·쪽수가 달라도 대표 주소는 태그 모음(또는 전체) 하나. 버튜버로 거른 목록은 프로필·입문 모음이 대표라 noindex
+    alternates: { canonical: t ? `/clips?tag=${encodeURIComponent(t.id)}` : "/clips" },
+    ...(v ? { robots: { index: false, follow: true } } : {}),
     title: t ? `${t.label} 클립` : "키리누키 클립",
     description: t
       ? `${t.emoji} ${t.label} — 버튜버 키리누키 클립 모음. 비슷한 클립도 이어서 찾아보세요.`

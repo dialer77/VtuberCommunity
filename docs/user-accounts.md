@@ -90,7 +90,36 @@ Vercel 프로젝트 `vtuber-community` → Settings → Environment Variables �
 
 `server\.env` 의 `USER_DATABASE_URL` 을 새 주소로 바꾸고 (`?sslmode=require` 필요 시 추가) `deploy\windows\restart.ps1` 을 실행합니다.
 
-옮기기 전까지는 배포 PC 디스크 장애에 대비해 위 `pg_dump` 백업을 가끔 다른 곳에 보관하세요.
+## 매일 자동 백업
+
+옮기기 전까지는 배포 PC 디스크 장애에 대비해 매일 백업합니다. **로그인을 켜기 전에 한 번 등록해 두세요.** 관리자 PowerShell 에서:
+
+```powershell
+cd D:\01_Project\21_VtuberCommunity
+# 매일 04:00 자동 백업 등록 + 지금 한 번 백업. 폴더는 다른 디스크나 클라우드 동기화 폴더 권장
+powershell -ExecutionPolicy Bypass -File deploy\windows\backup-userdb.ps1 -Install -OutDir "E:\VMOA-backup"
+# 백업 목록 · 자동 백업 마지막 결과 · 최근 기록
+powershell -ExecutionPolicy Bypass -File deploy\windows\backup-userdb.ps1 -List -OutDir "E:\VMOA-backup"
+```
+
+- `pg_dump` 를 Postgres 서비스 설치 경로·PATH·`C:\Program Files\PostgreSQL\*\bin` 에서 자동으로 찾습니다. 못 찾으면 `-PgDump "C:\...\bin\pg_dump.exe"`.
+- 파일 이름 `vmoa_users_날짜_시각.dump` (pg_dump 사용자 지정 형식, 압축). 만든 뒤 `pg_restore --list` 로 읽히는지 확인하고, 최근 14개만 남깁니다 (`-Keep`).
+- 접속 비밀번호는 `server\.env` 의 `USER_DATABASE_URL` 에서 읽어 환경 변수로만 넘깁니다 (화면·명령줄·기록에 남지 않음).
+- 기록: `server\data\logs\backup-userdb.log`. 작업 스케줄러 이름 `VMOA-UserDB-Backup` (해제: `-Uninstall`, 백업 파일은 남김).
+- `-OutDir` 을 안 주면 `server\data\backups` 에 저장합니다. 같은 디스크라 디스크 고장에는 소용이 없으니 가능하면 다른 곳을 지정하세요.
+
+### 백업에서 복원
+
+**지금 DB 내용을 백업 시점으로 덮어씁니다.** 서버가 켜져 있어도 복원은 되지만 그동안 들어온 로그인 요청은 실패할 수 있으니 사용자가 적은 시간에 하고, 끝나면 `deploy\windows\restart.ps1` 을 실행합니다.
+
+```powershell
+# 접속 정보는 server\.env 의 USER_DATABASE_URL (postgres://vmoa_app:비밀번호@localhost:5432/vmoa_users)
+$env:PGPASSWORD = '<비밀번호>'
+& "C:\Program Files\PostgreSQL\17\bin\pg_restore.exe" -h localhost -U vmoa_app -d vmoa_users --clean --if-exists --no-owner "E:\VMOA-backup\vmoa_users_20261201_040000.dump"
+$env:PGPASSWORD = $null
+```
+
+서버를 다시 시작하면 키리누키 좋아요·태그 투표 합계도 복원된 사용자 DB 기준으로 다시 맞춰집니다.
 
 ## 문제 해결
 

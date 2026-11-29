@@ -11,7 +11,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // 백엔드가 멈춰 있어도 사이트맵은 나가야 하므로 프로필·클립은 실패하면 뺀다
   const [issues, entries] = await Promise.all([
     getIssues(),
-    fetchSitemapEntries().catch(() => ({ channels: [], clips: [], topics: [], duos: [], intros: [] })),
+    fetchSitemapEntries().catch(() => ({ channels: [], clips: [], topics: [], duos: [], intros: [], weeks: [] as string[] })),
   ]);
   const latestIssue = issues[0]?.publishedAt;
 
@@ -39,7 +39,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.7,
   }));
 
-  // 버튜버 프로필: 방송 3회 이상 또는 최근 90일 방송 (그 밖의 프로필은 페이지에서 noindex)
+  // 버튜버 프로필: 키리누키 3개 이상이거나 월간 시청시간 상위 300 (그 밖의 프로필도 페이지는 색인 가능, 사이트맵에서만 뺌)
   const profileRoutes: MetadataRoute.Sitemap = entries.channels.map((c) => ({
     url: `${SITE}/vtuber/${c.platform}/${encodeURIComponent(c.channelId)}`,
     lastModified: c.lastLiveAt,
@@ -47,7 +47,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.6,
   }));
 
-  // 키리누키 상세 (분류가 끝나 보이는 클립)
+  // 키리누키 상세 — 색인 대상만 (버모아 좋아요·같은 사건·같은 방송이 있는 클립. 나머지는 페이지에서 noindex)
   const clipRoutes: MetadataRoute.Sitemap = entries.clips.map((c) => ({
     url: `${SITE}/clips/${encodeURIComponent(c.videoId)}`,
     lastModified: c.publishedAt,
@@ -71,5 +71,12 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.5,
   }));
 
-  return [...staticRoutes, ...issueRoutes, ...profileRoutes, ...introRoutes, ...topicRoutes, ...duoRoutes, ...clipRoutes];
+  // 이번 주 버튜버 (최근 12주) — 매주 새 페이지
+  const weekRoutes: MetadataRoute.Sitemap = entries.weeks.map((w, i) => ({
+    url: `${SITE}/weekly/${w}`,
+    changeFrequency: i === 0 ? "daily" : "monthly",
+    priority: i === 0 ? 0.8 : 0.5,
+  }));
+
+  return [...staticRoutes, ...weekRoutes, ...issueRoutes, ...profileRoutes, ...introRoutes, ...topicRoutes, ...duoRoutes, ...clipRoutes];
 }

@@ -28,6 +28,7 @@ import type {
   TopicPage,
   DuoPage,
   IntroClip,
+  WeeklySummary,
 } from "@/types";
 import {
   fetchLivesFromBackend,
@@ -41,6 +42,7 @@ import {
   fetchCoins,
   fetchIssuesFromBackend,
   fetchIssueFromBackend,
+  fetchWeekly,
   fetchClips,
   fetchClipTags,
   fetchClip,
@@ -328,5 +330,14 @@ export async function searchVtubers(q: Parameters<typeof fetchSearch>[0]): Promi
     return await fetchSearch(q);
   } catch {
     return null;
+  }
+}
+
+/** 주간 요약. 볼 수 없는 주는 null, 백엔드 장애는 "error" */
+export async function getWeekly(start?: string): Promise<WeeklySummary | null | "error"> {
+  try {
+    return await fetchWeekly(start);
+  } catch {
+    return "error";
   }
 }

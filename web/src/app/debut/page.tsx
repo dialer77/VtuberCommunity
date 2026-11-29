@@ -10,6 +10,7 @@ import { formatDebutDate, debutCountdown } from "@/lib/format";
 export const metadata: Metadata = {
   title: "신규 데뷔",
   description: "이번 달·최근 1개월·3개월 사이에 데뷔하거나 새로 등장한 한국 버튜버.",
+  alternates: { canonical: "/debut" },
 };
 
 export const dynamic = "force-dynamic";

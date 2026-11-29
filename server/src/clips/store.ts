@@ -445,16 +445,53 @@ export class ClipRepo {
     return this.hydrate(rows);
   }
 
-  /** 사이트맵용 — 보이는 클립 ID·게시일 (최신순) */
-  sitemapClips(limit: number): { videoId: string; publishedAt: string }[] {
+  /**
+   * 검색 노출(색인)할 클립 — 버모아 좋아요가 있거나, 같은 사건·같은 원본 방송을 다룬 다른 클립이 있는 것.
+   * 나머지 클립 상세는 noindex(링크는 따라감)로 두고, 내용은 게임·사건·입문·합방·프로필 페이지로 모은다.
+   * (구글이 얇은 클립 상세 수천 개를 "발견됨-색인 안 됨"으로 미뤄 두는 문제 — 2026-11-29)
+   */
+  private static INDEXABLE = `(
+    COALESCE(st.likes, 0) >= 1
+    OR (c.event IS NOT NULL AND c.event != '' AND EXISTS (
+      SELECT 1 FROM clips o JOIN clip_channels oc ON oc.yt_channel_id = o.yt_channel_id
+      WHERE o.event = c.event AND o.video_id != c.video_id AND o.class_status = 'done' AND oc.status != 'blocked'))
+    OR (c.source_key IS NOT NULL AND c.source_key != '' AND EXISTS (
+      SELECT 1 FROM clips o JOIN clip_channels oc ON oc.yt_channel_id = o.yt_channel_id
+      WHERE o.source_key = c.source_key AND o.video_id != c.video_id AND o.class_status = 'done' AND oc.status != 'blocked'))
+  )`;
+
+  /** 기간 안에 올라온 보이는 클립 (주간 요약) */
+  clipsPublishedBetween(fromIso: string, toIso: string, limit: number): ClipRow[] {
+    return this.selectClips(`${VISIBLE} AND c.published_at >= ? AND c.published_at < ?`, `ORDER BY c.published_at DESC LIMIT ?`, [
+      fromIso,
+      toIso,
+      limit,
+    ]);
+  }
+
+  /** 사이트맵에 넣을 클립 (색인 대상만, 최신순) */
+  indexableClips(limit: number): { videoId: string; publishedAt: string }[] {
     const rows = this.db
       .prepare(`
         SELECT c.video_id, c.published_at FROM clips c
         JOIN clip_channels ch ON ch.yt_channel_id = c.yt_channel_id
-        WHERE ${VISIBLE} ORDER BY c.published_at DESC LIMIT ?
+        LEFT JOIN clip_stats st ON st.video_id = c.video_id
+        WHERE ${VISIBLE} AND ${ClipRepo.INDEXABLE} ORDER BY c.published_at DESC LIMIT ?
       `)
       .all(limit) as unknown as Array<{ video_id: string; published_at: string }>;
     return rows.map((r) => ({ videoId: r.video_id, publishedAt: r.published_at }));
+  }
+
+  /** 이 클립 상세를 검색에 노출할지 (사이트맵과 같은 기준) */
+  isIndexableClip(videoId: string): boolean {
+    return !!this.db
+      .prepare(`
+        SELECT 1 FROM clips c
+        JOIN clip_channels ch ON ch.yt_channel_id = c.yt_channel_id
+        LEFT JOIN clip_stats st ON st.video_id = c.video_id
+        WHERE c.video_id = ? AND ${VISIBLE} AND ${ClipRepo.INDEXABLE}
+      `)
+      .get(videoId);
   }
 
   getClip(videoId: string, visibleOnly = true): ClipRow | null {

@@ -35,6 +35,7 @@ export async function generateMetadata({ searchParams }: { searchParams: Search 
   return {
     title,
     description: "버튜버들이 공식 유튜브 채널에 올린 커버곡·오리지널곡을 새로 올라온 순서로 모았어요. 사이트 안에서 이어서 들을 수 있어요.",
+    alternates: { canonical: kind === "cover" || kind === "original" ? `/songs?kind=${kind}` : "/songs" },
     ...(v ? { robots: { index: false, follow: true } } : {}),
   };
 }

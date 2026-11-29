@@ -453,6 +453,8 @@ export interface ClipDetail {
   tagVotes?: ClipTagVote[];
   /** 찬반이 이만큼 차이 나면 분류에 반영 */
   voteMargin?: number;
+  /** 검색에 노출할 클립인지 (좋아요·같은 사건·같은 방송이 있는 클립). false 면 noindex. 예전 백엔드는 없음 */
+  indexable?: boolean;
 }
 
 /** 태그 투표 현황: Claude 가 붙였는지 · 찬반 수 · 지금 분류에 보이는지 */
@@ -518,4 +520,29 @@ export interface SearchResponse {
   total: number;
   results: SearchResult[];
   tagCounts: TagCount[];
+}
+
+/** 이번 주 버튜버 — 한 주(월~일, KST) 요약 */
+export interface WeeklySummary {
+  start: string;
+  end: string;
+  current: boolean;
+  today: string;
+  stats: { clips: number; events: number; debuts: number; songs: number };
+  clips: { clip: Clip; reason: string }[];
+  events: { name: string; count: number; href: string | null; videoId: string }[];
+  games: { name: string; count: number; href: string | null }[];
+  duos: {
+    a: { platform: Platform; channelId: string; name: string };
+    b: { platform: Platform; channelId: string; name: string };
+    count: number;
+    href: string | null;
+  }[];
+  ranking: { platform: Platform; channelId: string; name: string; watchHours: number; liveHours: number; peakViewers: number }[];
+  debuts: { name: string; agency: string | null; date: string; vtuber: { platform: Platform; channelId: string } | null }[];
+  anniversaries: CalendarEvent[];
+  issues: { slug: string; title: string; summary: string; date: string }[];
+  songs: Song[];
+  prev: string | null;
+  next: string | null;
 }

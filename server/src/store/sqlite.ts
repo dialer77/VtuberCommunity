@@ -1077,6 +1077,46 @@ export class SqliteStore implements Store {
     return { since, trackingSince: first?.d ?? null, ranking: pool.slice(0, limit) };
   }
 
+  /** 날짜 구간(KST YYYY-MM-DD, 양끝 포함)의 총 시청시간 순위 — 주간 요약 (지난 주도 볼 수 있게 기간을 직접 받음) */
+  getRangeRanking(fromDate: string, toDate: string, limit = 10): PeriodRankingItem[] {
+    const rows = this.db
+      .prepare(`
+        SELECT cd.channel_id, cd.platform,
+          SUM(cd.live_minutes) AS lm, SUM(cd.viewer_minutes) AS vm, MAX(cd.peak_viewers) AS pk, COUNT(*) AS d,
+          (SELECT name FROM channel_daily x WHERE x.channel_id = cd.channel_id AND x.date <= ? ORDER BY date DESC LIMIT 1) AS name,
+          (SELECT last_title FROM channel_daily x WHERE x.channel_id = cd.channel_id AND x.date <= ? ORDER BY date DESC LIMIT 1) AS title
+        FROM channel_daily cd
+        WHERE cd.date >= ? AND cd.date <= ?
+        GROUP BY cd.channel_id
+        ORDER BY vm DESC
+        LIMIT ?
+      `)
+      .all(toDate, toDate, fromDate, toDate, limit) as unknown as Array<Record<string, unknown>>;
+    return rows.map((r) => {
+      const lm = Number(r.lm ?? 0);
+      const vm = Number(r.vm ?? 0);
+      const platform = r.platform as Platform;
+      const channelId = r.channel_id as string;
+      return {
+        channelId,
+        channelName: r.name as string,
+        platform,
+        channelUrl: channelUrl(platform, channelId),
+        watchHours: vm / 60,
+        avgViewers: lm > 0 ? Math.round(vm / lm) : 0,
+        peakViewers: Number(r.pk ?? 0),
+        liveHours: lm / 60,
+        days: Number(r.d ?? 0),
+        title: (r.title as string | null) ?? null,
+      };
+    });
+  }
+
+  /** 일별 집계가 시작된 날 (주간 요약 목록의 첫 주) */
+  firstTrackedDate(): string | null {
+    return (this.db.prepare(`SELECT MIN(date) AS d FROM channel_daily`).get() as { d: string | null }).d ?? null;
+  }
+
   // ---------------------------------------------------------------- 방송별 자가 태그 (소속사 명단 계산용)
 
   /** 방송(채널+시작시각)마다 자가 태그를 남긴다 — 스냅샷이 지워져도 소속사 판단 근거로 유지 */

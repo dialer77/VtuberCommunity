@@ -43,6 +43,7 @@ import { clipTagById } from "./clips/vocab";
 import { config } from "./config";
 import { VERSION, STARTED_AT } from "./version";
 import { userDbEnabled } from "./userdb/db";
+import { weekStarts, weeklySummary } from "./weekly";
 import {
   addFavorite,
   deleteUser,
@@ -289,13 +290,22 @@ export function buildApi(store: SqliteStore) {
       if (songs.cover + songs.original === 0 && clips.total < 3) return [];
       return [{ platform: "youtube" as const, channelId: v.ytChannelId, lastLiveAt: clips.clips[0]?.publishedAt ?? v.updatedAt }];
     });
+    // 프로필은 내용이 있는 것만 사이트맵에: 키리누키 3개 이상이거나 월간 시청시간 상위 300 (2026-11-29 — 구글이 얇은
+    // 페이지 수천 개를 "발견됨-색인 안 됨"으로 미뤄 둬서 범위를 좁힘). 나머지 프로필도 페이지 자체는 색인 가능
+    const rich = new Set([
+      ...store.clips.vtubersWithClips(3).map((v) => `${v.platform}:${v.channelId}`),
+      ...store.getPeriodRanking(30, "watch", 300).ranking.map((r) => `${r.platform}:${r.channelId}`),
+    ]);
     return {
-      channels: [...store.indexableChannels(3, since), ...ytOnly],
-      clips: store.clips.sitemapClips(20_000),
+      channels: [...store.indexableChannels(3, since).filter((c) => rich.has(`${c.platform}:${c.channelId}`)), ...ytOnly],
+      // 클립은 색인 대상(좋아요·같은 사건·같은 방송이 있는 클립)만 — 클립 상세의 noindex 기준과 같다
+      clips: store.clips.indexableClips(3000),
       topics: sitemapTopics(store),
       duos: sitemapDuos(store),
       // 입문 모음: 클립 10개 이상 버튜버
       intros: store.clips.vtubersWithClips(10).map(({ platform, channelId }) => ({ platform, channelId })),
+      // 주간 요약: 최근 12주
+      weeks: weekStarts(store, 12),
     };
   });
 
@@ -410,6 +420,20 @@ export function buildApi(store: SqliteStore) {
     return calendarMonth(store, typeof q.month === "string" ? q.month : "");
   });
 
+  // 이번 주 버튜버 — 한 주 요약 (?start=YYYY-MM-DD 그 주 아무 날, 없으면 이번 주). 볼 수 없는 주는 404
+  app.get("/api/weekly", async (req, reply) => {
+    const q = req.query as { start?: string };
+    const d = weeklySummary(store, typeof q.start === "string" ? q.start : undefined);
+    if (!d) {
+      reply.code(404);
+      return { error: "not_found" };
+    }
+    return d;
+  });
+
+  // 주간 요약이 있는 주 목록 (최신 먼저)
+  app.get("/api/weekly/weeks", async () => ({ weeks: weekStarts(store) }));
+
   // 다가오는 기념일 (홈) — 오늘부터 ?days=7 일
   app.get("/api/calendar/upcoming", async (req) => {
     const q = req.query as { days?: string };
@@ -462,7 +486,8 @@ export function buildApi(store: SqliteStore) {
       reply.code(404);
       return { error: "not_found" };
     }
-    return d;
+    // 검색 노출 여부 (사이트맵과 같은 기준). 아니면 웹이 noindex 로 둔다
+    return { ...d, indexable: store.clips.isIndexableClip(videoId) };
   });
 
   // 최근 감지된 신규 채널(데뷔 후보).

@@ -8,6 +8,7 @@ import { ScrollRow } from "@/components/scroll-row";
 const LINKS = [
   { href: "/", label: "LIVE" },
   { href: "/ranking", label: "랭킹" },
+  { href: "/weekly", label: "주간" },
   { href: "/clips", label: "클립" },
   { href: "/songs", label: "노래" },
   { href: "/calendar", label: "캘린더" },

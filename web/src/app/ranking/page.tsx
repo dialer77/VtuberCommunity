@@ -10,6 +10,8 @@ import { formatCount, formatYmd } from "@/lib/format";
 export const metadata: Metadata = {
   title: "랭킹",
   description: "오늘·주간·월간 버튜버 랭킹 — 총 시청시간, 평균 시청자, 최고 동접, 방송시간 기준. 실시간 급상승 포함.",
+  // 기간·기준(?period=&metric=)이 달라도 대표 주소는 하나
+  alternates: { canonical: "/ranking" },
 };
 
 export const dynamic = "force-dynamic";

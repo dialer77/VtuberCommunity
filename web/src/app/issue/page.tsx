@@ -9,6 +9,7 @@ import { formatDate, issueDate } from "@/lib/format";
 export const metadata: Metadata = {
   title: "이슈 타임라인",
   description: "한국 버튜버 씬의 이슈와 사건을 출처와 함께 시간순으로 정리한 아카이브.",
+  alternates: { canonical: "/issue" },
 };
 
 // 백엔드가 3시간마다 새 이슈를 올리고, 숨김 처리도 바로 반영돼야 하므로 요청마다 렌더링

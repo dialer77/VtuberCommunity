@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { getLiveStreams, getSongs, getTags, getUpcomingEvents } from "@/lib/data";
 import { UpcomingEvents } from "@/components/calendar-events";
@@ -8,6 +9,9 @@ import { TagBar } from "@/components/tag-bar";
 import { FavoriteLiveRow } from "@/components/auth/favorite-live-row";
 import { AdSlot } from "@/components/ad-slot";
 import { formatCount } from "@/lib/format";
+
+// 태그로 거른 홈(?tag=)도 대표 주소는 "/" — 검색엔진이 같은 홈을 여러 주소로 나눠 보지 않게
+export const metadata: Metadata = { alternates: { canonical: "/" } };
 
 // 실시간 현황이라 캐시하지 않고 요청마다 렌더 (추후 짧은 revalidate로 조정).
 export const dynamic = "force-dynamic";
@@ -87,7 +91,12 @@ export default async function HomePage({
         </section>
       ) : null}
 
-      <section className="grid gap-4 sm:grid-cols-2">
+      <section className="grid gap-4 sm:grid-cols-3">
+        <CtaCard
+          href="/weekly"
+          title="이번 주 버튜버"
+          desc="이번 주 화제의 클립·사건·합방·데뷔·기념일을 한 장에."
+        />
         <CtaCard
           href="/debut"
           title="신규 데뷔"
