@@ -546,3 +546,43 @@ export interface WeeklySummary {
   prev: string | null;
   next: string | null;
 }
+
+/** 클립 월드컵 — 할 수 있는 대진 */
+export interface WorldcupSource {
+  src: string;
+  title: string;
+  group: "pick" | "vtuber" | "moment" | "game";
+  count: number;
+  thumbs: string[];
+  plays: number;
+}
+
+export interface WorldcupRankItem {
+  clip: Clip;
+  wins: number;
+  finals: number;
+  plays: number;
+}
+
+/** 대진 시작: 후보 + 서버가 서명한 표 */
+export interface WorldcupStart {
+  src: string;
+  title: string;
+  n: number;
+  token: string;
+  clips: Clip[];
+}
+
+/** 공유 페이지 결과 */
+export interface WorldcupResult {
+  id: string;
+  src: string;
+  title: string;
+  n: number;
+  createdAt: string;
+  winner: Clip;
+  runnerUp: Clip | null;
+  semis: Clip[];
+  winnerStat: { wins: number; finals: number; plays: number } | null;
+  ranking: WorldcupRankItem[];
+}

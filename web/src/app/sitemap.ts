@@ -21,6 +21,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${SITE}/debut`, changeFrequency: "daily", priority: 0.8 },
     { url: `${SITE}/ranking`, changeFrequency: "hourly", priority: 0.8 },
     { url: `${SITE}/clips`, changeFrequency: "hourly", priority: 0.8 },
+    { url: `${SITE}/worldcup`, changeFrequency: "daily", priority: 0.8 },
     { url: `${SITE}/songs`, changeFrequency: "daily", priority: 0.7 },
     { url: `${SITE}/calendar`, changeFrequency: "daily", priority: 0.7 },
     { url: `${SITE}/songs?kind=cover`, changeFrequency: "daily", priority: 0.5 },

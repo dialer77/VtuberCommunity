@@ -6,6 +6,7 @@ import type { LiveSnapshot, Platform } from "../domain";
 import { hasDebutSignal } from "../detect/debut";
 import { YoutubeRepo } from "../youtube/store";
 import { ClipRepo } from "../clips/store";
+import { WorldcupRepo } from "../worldcup/store";
 import { FactsRepo } from "../calendar/store";
 import { SocialRepo } from "../social/store";
 import { GraphRepo } from "../graph/store";
@@ -236,6 +237,8 @@ export class SqliteStore implements Store {
   readonly youtube: YoutubeRepo;
   /** 키리누키 (같은 DB 파일) */
   readonly clips: ClipRepo;
+  /** 클립 월드컵 (같은 DB 파일) */
+  readonly worldcup: WorldcupRepo;
   /** 기념일 재료 — 생일·데뷔일 (같은 DB 파일) */
   readonly facts: FactsRepo;
   /** 공식 SNS 링크·팬아트 태그 (같은 DB 파일) */
@@ -250,6 +253,7 @@ export class SqliteStore implements Store {
     this.migrate();
     this.youtube = new YoutubeRepo(this.db);
     this.clips = new ClipRepo(this.db);
+    this.worldcup = new WorldcupRepo(this.db);
     this.facts = new FactsRepo(this.db);
     this.social = new SocialRepo(this.db);
     this.graph = new GraphRepo(this.db);

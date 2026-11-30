@@ -91,11 +91,16 @@ export default async function HomePage({
         </section>
       ) : null}
 
-      <section className="grid gap-4 sm:grid-cols-3">
+      <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <CtaCard
           href="/weekly"
           title="이번 주 버튜버"
           desc="이번 주 화제의 클립·사건·합방·데뷔·기념일을 한 장에."
+        />
+        <CtaCard
+          href="/worldcup"
+          title="클립 월드컵"
+          desc="버튜버 키리누키 이상형 월드컵. 최애 클립을 골라 공유해 보세요."
         />
         <CtaCard
           href="/debut"

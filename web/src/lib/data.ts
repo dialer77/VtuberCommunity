@@ -29,6 +29,10 @@ import type {
   DuoPage,
   IntroClip,
   WeeklySummary,
+  WorldcupResult,
+  WorldcupSource,
+  WorldcupRankItem,
+  WorldcupStart,
 } from "@/types";
 import {
   fetchLivesFromBackend,
@@ -43,6 +47,9 @@ import {
   fetchIssuesFromBackend,
   fetchIssueFromBackend,
   fetchWeekly,
+  fetchWorldcupSources,
+  fetchWorldcupStart,
+  fetchWorldcupResult,
   fetchClips,
   fetchClipTags,
   fetchClip,
@@ -337,6 +344,32 @@ export async function searchVtubers(q: Parameters<typeof fetchSearch>[0]): Promi
 export async function getWeekly(start?: string): Promise<WeeklySummary | null | "error"> {
   try {
     return await fetchWeekly(start);
+  } catch {
+    return "error";
+  }
+}
+
+// ---- 클립 월드컵 (백엔드 장애는 "error")
+
+export async function getWorldcupSources(): Promise<{ sources: WorldcupSource[]; ranking: WorldcupRankItem[]; totalPlays: number } | "error"> {
+  try {
+    return await fetchWorldcupSources();
+  } catch {
+    return "error";
+  }
+}
+
+export async function getWorldcupStart(src: string, n: number): Promise<WorldcupStart | null | "error"> {
+  try {
+    return await fetchWorldcupStart(src, n);
+  } catch {
+    return "error";
+  }
+}
+
+export async function getWorldcupResult(id: string): Promise<WorldcupResult | null | "error"> {
+  try {
+    return await fetchWorldcupResult(id);
   } catch {
     return "error";
   }

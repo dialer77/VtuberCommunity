@@ -28,6 +28,10 @@ import type {
   DuoPage,
   IntroClip,
   WeeklySummary,
+  WorldcupResult,
+  WorldcupSource,
+  WorldcupRankItem,
+  WorldcupStart,
 } from "@/types";
 
 // 백엔드(자체 DB + API) 기본 주소. 배포 시 BACKEND_URL 로 주입.
@@ -398,4 +402,26 @@ export async function fetchWeekly(start?: string): Promise<WeeklySummary | null>
   if (res.status === 404) return null;
   if (!res.ok) throw new Error(`backend /api/weekly ${res.status}`);
   return (await res.json()) as WeeklySummary;
+}
+
+/** 클립 월드컵 목록 + 많이 우승한 클립 */
+export async function fetchWorldcupSources(): Promise<{ sources: WorldcupSource[]; ranking: WorldcupRankItem[]; totalPlays: number }> {
+  const res = await fetch(`${BASE}/api/worldcup/sources`, fetchInit());
+  if (!res.ok) throw new Error(`backend /api/worldcup/sources ${res.status}`);
+  return (await res.json()) as { sources: WorldcupSource[]; ranking: WorldcupRankItem[]; totalPlays: number };
+}
+
+/** 대진 시작. 후보가 모자라면 null */
+export async function fetchWorldcupStart(src: string, n: number): Promise<WorldcupStart | null> {
+  const res = await fetch(`${BASE}/api/worldcup/start?src=${encodeURIComponent(src)}&n=${n}`, fetchInit());
+  if (res.status === 404 || res.status === 400) return null;
+  if (!res.ok) throw new Error(`backend /api/worldcup/start ${res.status}`);
+  return (await res.json()) as WorldcupStart;
+}
+
+export async function fetchWorldcupResult(id: string): Promise<WorldcupResult | null> {
+  const res = await fetch(`${BASE}/api/worldcup/results/${encodeURIComponent(id)}`, fetchInit());
+  if (res.status === 404) return null;
+  if (!res.ok) throw new Error(`backend /api/worldcup/results/:id ${res.status}`);
+  return (await res.json()) as WorldcupResult;
 }

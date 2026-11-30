@@ -44,6 +44,7 @@ import { config } from "./config";
 import { VERSION, STARTED_AT } from "./version";
 import { userDbEnabled } from "./userdb/db";
 import { weekStarts, weeklySummary } from "./weekly";
+import { SIZES, cupResult, cupSources, finishCup, parseSrc, rankingOut, startCup } from "./worldcup/cup";
 import {
   addFavorite,
   deleteUser,
@@ -428,6 +429,64 @@ export function buildApi(store: SqliteStore) {
       reply.code(404);
       return { error: "not_found" };
     }
+    return d;
+  });
+
+  // ---- 클립 월드컵 (로그인 없이). 결과 저장은 서명한 표가 있어야 하고, 한 곳에서 너무 많이 오면 막는다
+  const wcHits = new Map<string, { at: number; n: number }>();
+  let wcGlobal = { at: Date.now(), n: 0 };
+  const wcAllowed = (key: string): boolean => {
+    const now = Date.now();
+    if (now - wcGlobal.at > 3_600_000) wcGlobal = { at: now, n: 0 };
+    if (wcGlobal.n >= 3000) return false;
+    const h = wcHits.get(key);
+    if (!h || now - h.at > 3_600_000) {
+      wcHits.set(key, { at: now, n: 1 });
+    } else {
+      if (h.n >= 40) return false;
+      h.n++;
+    }
+    wcGlobal.n++;
+    if (wcHits.size > 5000) wcHits.clear();
+    return true;
+  };
+
+  // 할 수 있는 월드컵 목록 + 많이 우승한 클립
+  app.get("/api/worldcup/sources", async () => ({
+    sources: cupSources(store),
+    ranking: rankingOut(store, null, 10),
+    totalPlays: store.worldcup.totalPlays(),
+  }));
+
+  // 대진 시작 (?src=&n=16) — 후보와 서명한 표
+  app.get("/api/worldcup/start", async (req, reply) => {
+    const q = req.query as { src?: string; n?: string };
+    const src = parseSrc(q.src);
+    const n = Number(q.n) || 16;
+    if (!src || !(SIZES as readonly number[]).includes(n)) return reply.code(400).send({ error: "invalid" });
+    const cup = startCup(store, src, n);
+    if (!cup) return reply.code(404).send({ error: "not_enough_clips" });
+    return cup;
+  });
+
+  // 결과 저장 { token, ranking: [우승, 준우승, 4강, 4강] } → { id }
+  app.post("/api/worldcup/results", async (req, reply) => {
+    const who = String(req.headers["x-client-ip"] ?? req.headers["cf-connecting-ip"] ?? req.ip).split(",")[0]!.trim();
+    if (!wcAllowed(who)) return reply.code(429).send({ error: "too_many" });
+    const b = (req.body ?? {}) as { token?: unknown; ranking?: unknown };
+    if (typeof b.token !== "string" || b.token.length > 2000 || !Array.isArray(b.ranking) || b.ranking.length > 4) {
+      return reply.code(400).send({ error: "invalid" });
+    }
+    const r = finishCup(store, b.token, b.ranking.filter((x): x is string => typeof x === "string"));
+    if ("error" in r) return reply.code(r.error === "already_saved" ? 409 : 400).send(r);
+    return r;
+  });
+
+  // 결과 공유 페이지
+  app.get("/api/worldcup/results/:id", async (req, reply) => {
+    const { id } = req.params as { id: string };
+    const d = /^[\w-]{6,12}$/.test(id) ? cupResult(store, id) : null;
+    if (!d) return reply.code(404).send({ error: "not_found" });
     return d;
   });
 
