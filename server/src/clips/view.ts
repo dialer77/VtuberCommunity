@@ -28,6 +28,8 @@ export interface ClipOut {
   summary: string | null;
   /** 버모아 좋아요 수 */
   likes: number;
+  /** 클립 월드컵 우승 횟수 */
+  wcWins: number;
   /** 대표 순간 (moments[0]) */
   primaryMoment: ClipTagOut | null;
   /** 사건·밈 이름 */
@@ -61,6 +63,7 @@ export function toClipOuts(store: SqliteStore, rows: ClipRow[]): ClipOut[] {
     topic: r.topic,
     summary: r.summary,
     likes: r.likes,
+    wcWins: r.wcWins,
     primaryMoment: tagOut(r.primaryMoment),
     event: r.event,
     source:

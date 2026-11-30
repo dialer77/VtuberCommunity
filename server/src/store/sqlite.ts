@@ -252,8 +252,9 @@ export class SqliteStore implements Store {
     this.db.exec("PRAGMA journal_mode = WAL;");
     this.migrate();
     this.youtube = new YoutubeRepo(this.db);
-    this.clips = new ClipRepo(this.db);
+    // 월드컵 표(wc_stats)를 먼저 — 클립 조회가 우승 횟수를 함께 읽는다
     this.worldcup = new WorldcupRepo(this.db);
+    this.clips = new ClipRepo(this.db);
     this.facts = new FactsRepo(this.db);
     this.social = new SocialRepo(this.db);
     this.graph = new GraphRepo(this.db);

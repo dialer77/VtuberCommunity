@@ -13,6 +13,7 @@ import { PlayAllSongs, SongGrid, SongNotice } from "@/components/song-card";
 import { SocialLinksRow, SocialTab } from "@/components/profile-social";
 import { ShareButton } from "@/components/share-button";
 import { isIndexableProfile, profileDescription, profileTopics } from "@/lib/seo";
+import { profileSummary } from "@/lib/summary-text";
 import { PLATFORMS, type ChannelProfile } from "@/types";
 
 export const dynamic = "force-dynamic";
@@ -200,6 +201,13 @@ export default async function VtuberProfilePage({
         {yt ? <YoutubeLiveBox yt={yt} /> : null}
       </header>
       <ShareButton path={base} text={`${p.name} — 버모아`} />
+
+      {/* 버모아 요약 — 모은 방송 기록·키리누키 분류로 만든 문단 */}
+      <section aria-label="버모아 요약" className="flex flex-col gap-1.5 rounded-xl border border-border bg-surface p-4">
+        <p className="text-xs font-bold text-muted">버모아 요약</p>
+        <p className="text-[15px] leading-relaxed">{profileSummary(p)}</p>
+        <p className="text-[11px] text-muted-2">버모아가 모은 방송 기록과 키리누키 분류로 자동으로 정리한 내용이라 실제와 다를 수 있어요.</p>
+      </section>
 
       {/* 큐레이션 정보 */}
       {p.curated.bio || p.curated.schedule || p.curated.links?.length ? (

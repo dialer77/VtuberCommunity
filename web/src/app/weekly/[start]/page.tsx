@@ -10,6 +10,7 @@ import { ClipCard, ClipNotice } from "@/components/clip-card";
 import { SongGrid } from "@/components/song-card";
 import { EventLink, dayLabel, groupByDate } from "@/components/calendar-events";
 import { PlatformBadge } from "@/components/platform-badge";
+import { weeklySummaryText } from "@/lib/summary-text";
 
 export const dynamic = "force-dynamic";
 
@@ -115,7 +116,11 @@ export default async function WeeklyPage({ params }: { params: Params }) {
         </nav>
       </header>
 
-      {empty ? <p className="py-8 text-center text-muted">이 주에는 모은 내용이 없어요.</p> : null}
+      {empty ? (
+        <p className="py-8 text-center text-muted">이 주에는 모은 내용이 없어요.</p>
+      ) : (
+        <p className="rounded-xl border border-border bg-surface p-4 text-[15px] leading-relaxed">{weeklySummaryText(w)}</p>
+      )}
 
       {w.clips.length ? (
         <Section title="화제의 클립" more={<Link href="/clips" className="text-sm text-accent hover:underline">클립 더 보기 →</Link>}>

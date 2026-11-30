@@ -425,6 +425,8 @@ export interface Clip {
   summary: string | null;
   /** 버모아 좋아요 수 */
   likes?: number;
+  /** 클립 월드컵 우승 횟수 */
+  wcWins?: number;
   /** 대표 순간 (moments[0]) */
   primaryMoment?: ClipTag | null;
   /** 사건·밈 이름 */

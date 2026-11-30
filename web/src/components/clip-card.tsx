@@ -57,6 +57,7 @@ export function ClipCard({ clip, reason }: { clip: Clip; reason?: string }) {
           {who ? `${who} · ` : ""}
           {clip.channelTitle ?? "YouTube"} · {formatDate(clip.publishedAt)}
           {clip.likes ? <span className="text-accent"> · ♥ {clip.likes}</span> : null}
+          {clip.wcWins ? <span className="text-accent" title="클립 월드컵 우승 횟수"> · 🏆 {clip.wcWins}</span> : null}
         </span>
         <ClipMenu clip={clip} />
       </div>

@@ -51,10 +51,10 @@ function md(ymd: string): string {
   return `${m}월 ${d}일`;
 }
 
-/** 버모아 자체 신호 가산점: 좋아요·최신 (조회수는 쓰지 않음) */
+/** 버모아 자체 신호 가산점: 좋아요·클립 월드컵 우승·최신 (조회수는 쓰지 않음) */
 function boost(c: ClipRow): number {
   const ageDays = (Date.now() - Date.parse(c.publishedAt)) / DAY;
-  return 0.5 * Math.log1p(c.likes) + 0.5 * Math.max(0, 1 - ageDays / 60);
+  return 0.5 * Math.log1p(c.likes) + 0.4 * Math.log1p(c.wcWins) + 0.5 * Math.max(0, 1 - ageDays / 60);
 }
 
 /** 두 클립이 왜 비슷한지 짧게 */

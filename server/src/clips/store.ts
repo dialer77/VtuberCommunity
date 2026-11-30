@@ -48,6 +48,8 @@ export interface ClipRow {
   hintPlatform: Platform | null;
   hintChannelId: string | null;
   likes: number;
+  /** 클립 월드컵 우승 횟수 (모든 대진 합계, 버모아 이용자 선택) */
+  wcWins: number;
   /** 대표 순간 (moments[0] 과 같음, 투표로 빠졌으면 null) */
   primaryMoment: string | null;
   /** 사건·밈 이름 (같은 일을 다룬 클립을 묶는다) */
@@ -420,6 +422,7 @@ export class ClipRepo {
         vtubers: vtMap.get(id) ?? [],
         channelTitle: str(r.ch_title),
         likes: Number(r.likes ?? 0),
+        wcWins: Number(r.wc_wins ?? 0),
         hintPlatform: (str(r.hint_platform) as Platform | null) ?? null,
         hintChannelId: str(r.hint_channel_id),
         primaryMoment: primary,
@@ -436,7 +439,8 @@ export class ClipRepo {
   private selectClips(where: string, tail: string, params: unknown[]): ClipRow[] {
     const rows = this.db
       .prepare(`
-        SELECT c.*, ch.title AS ch_title, ch.hint_platform, ch.hint_channel_id, COALESCE(st.likes, 0) AS likes
+        SELECT c.*, ch.title AS ch_title, ch.hint_platform, ch.hint_channel_id, COALESCE(st.likes, 0) AS likes,
+          COALESCE((SELECT SUM(w.wins) FROM wc_stats w WHERE w.video_id = c.video_id), 0) AS wc_wins
         FROM clips c JOIN clip_channels ch ON ch.yt_channel_id = c.yt_channel_id
         LEFT JOIN clip_stats st ON st.video_id = c.video_id
         WHERE ${where} ${tail}

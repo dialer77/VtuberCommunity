@@ -82,9 +82,11 @@ function pickClips(rows: ClipRow[], eventCount: Map<string, number>, sourceCount
   const scored = rows.map((r) => {
     const ev = r.event ? (eventCount.get(r.event) ?? 0) : 0;
     const src = r.sourceKey ? (sourceCount.get(r.sourceKey) ?? 0) : 0;
-    let score = r.likes * 3;
+    // 버모아 좋아요 + 클립 월드컵 우승 (둘 다 이용자가 직접 고른 신호)
+    let score = r.likes * 3 + Math.min(r.wcWins, 5) * 2;
     let reason = "";
-    if (r.likes > 0) reason = `♥ ${r.likes}`;
+    if (r.wcWins > 0) reason = `🏆 월드컵 우승 ${r.wcWins}회`;
+    else if (r.likes > 0) reason = `♥ ${r.likes}`;
     if (ev >= 2) {
       score += 1.5 + Math.min(ev, 6) * 0.5;
       if (!reason) reason = `${r.event} · 클립 ${ev}개`;
