@@ -422,11 +422,15 @@ function FactsLine({ facts }: { facts: NonNullable<ChannelProfile["facts"]> }) {
   const next = facts.next && facts.next.dDay <= 30 ? facts.next : null;
   return (
     <p className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted">
-      {facts.birthday ? <span>🎂 생일 {md(facts.birthday)}</span> : null}
+      {facts.birthday ? (
+        <Link href={`/birthday/${Number(facts.birthday.slice(0, 2))}`} title={`${Number(facts.birthday.slice(0, 2))}월 생일 버튜버`} className="hover:text-accent">
+          🎂 생일 {md(facts.birthday)}
+        </Link>
+      ) : null}
       {facts.debutDate ? (
-        <span>
+        <Link href={`/debut/${facts.debutDate.slice(0, 4)}`} title={`${facts.debutDate.slice(0, 4)}년 데뷔 버튜버`} className="hover:text-accent">
           🌱 {Number(facts.debutDate.slice(0, 4))}년 {md(facts.debutDate.slice(5))} 데뷔
-        </span>
+        </Link>
       ) : null}
       {next ? (
         <Link

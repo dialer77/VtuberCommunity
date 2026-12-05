@@ -22,6 +22,7 @@ import type {
   SearchResponse,
   Song,
   CalendarMonth,
+  FactPerson,
   CalendarEvent,
   EgoGraph,
   TopicPage,
@@ -347,6 +348,13 @@ export async function fetchCalendar(month: string): Promise<CalendarMonth> {
   const res = await fetch(`${BASE}/api/calendar?month=${encodeURIComponent(month)}`, fetchInit());
   if (!res.ok) throw new Error(`backend /api/calendar ${res.status}`);
   return (await res.json()) as CalendarMonth;
+}
+
+/** 생일·데뷔일을 아는 버튜버 명단 */
+export async function fetchFactPeople(): Promise<{ today: string; people: FactPerson[] }> {
+  const res = await fetch(`${BASE}/api/calendar/people`, fetchInit());
+  if (!res.ok) throw new Error(`backend /api/calendar/people ${res.status}`);
+  return (await res.json()) as { today: string; people: FactPerson[] };
 }
 
 /** 다가오는 기념일 (오늘부터 days 일) */

@@ -23,6 +23,7 @@ import type {
   SearchResponse,
   Song,
   CalendarMonth,
+  FactPerson,
   CalendarEvent,
   EgoGraph,
   TopicPage,
@@ -56,6 +57,7 @@ import {
   fetchSearch,
   fetchSongs,
   fetchCalendar,
+  fetchFactPeople,
   fetchUpcomingEvents,
   fetchGraphNode,
   fetchTopicPage,
@@ -285,6 +287,15 @@ export async function getTopicPage(kind: "game" | "event", name: string, limit: 
 export async function getCalendar(month: string): Promise<CalendarMonth | null> {
   try {
     return await fetchCalendar(month);
+  } catch {
+    return null;
+  }
+}
+
+/** 생일·데뷔일 명단 (실패하면 null) */
+export async function getFactPeople(): Promise<{ today: string; people: FactPerson[] } | null> {
+  try {
+    return await fetchFactPeople();
   } catch {
     return null;
   }

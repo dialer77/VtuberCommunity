@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next";
-import { getIssues } from "@/lib/data";
+import { getFactPeople, getIssues } from "@/lib/data";
+import { MIN_YEAR_PEOPLE, birthdaysInMonth, debutYearCounts } from "@/lib/people";
 import { fetchSitemapEntries } from "@/lib/backend";
 
 const SITE = process.env.SITE_URL ?? "http://localhost:3000";
@@ -9,9 +10,10 @@ export const dynamic = "force-dynamic";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // 백엔드가 멈춰 있어도 사이트맵은 나가야 하므로 프로필·클립은 실패하면 뺀다
-  const [issues, entries] = await Promise.all([
+  const [issues, entries, facts] = await Promise.all([
     getIssues(),
     fetchSitemapEntries().catch(() => ({ channels: [], clips: [], topics: [], duos: [], intros: [], weeks: [] as string[] })),
+    getFactPeople(),
   ]);
   const latestIssue = issues[0]?.publishedAt;
 
@@ -72,6 +74,20 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.5,
   }));
 
+  // 월별 생일 (그 달에 1명 이상) · 연도별 데뷔 (MIN_YEAR_PEOPLE 명 이상 — 페이지의 noindex 기준과 같게)
+  const people = facts?.people ?? [];
+  const birthdayRoutes: MetadataRoute.Sitemap = people.length
+    ? [
+        { url: `${SITE}/birthday`, changeFrequency: "weekly", priority: 0.7 },
+        ...Array.from({ length: 12 }, (_, i) => i + 1)
+          .filter((m) => birthdaysInMonth(people, m).length > 0)
+          .map((m) => ({ url: `${SITE}/birthday/${m}`, changeFrequency: "weekly" as const, priority: 0.6 })),
+      ]
+    : [];
+  const debutYearRoutes: MetadataRoute.Sitemap = debutYearCounts(people)
+    .filter((x) => x.n >= MIN_YEAR_PEOPLE)
+    .map((x) => ({ url: `${SITE}/debut/${x.year}`, changeFrequency: "weekly", priority: 0.6 }));
+
   // 이번 주 버튜버 (최근 12주) — 매주 새 페이지
   const weekRoutes: MetadataRoute.Sitemap = entries.weeks.map((w, i) => ({
     url: `${SITE}/weekly/${w}`,
@@ -79,5 +95,5 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: i === 0 ? 0.8 : 0.5,
   }));
 
-  return [...staticRoutes, ...weekRoutes, ...issueRoutes, ...profileRoutes, ...introRoutes, ...topicRoutes, ...duoRoutes, ...clipRoutes];
+  return [...staticRoutes, ...birthdayRoutes, ...debutYearRoutes, ...weekRoutes, ...issueRoutes, ...profileRoutes, ...introRoutes, ...topicRoutes, ...duoRoutes, ...clipRoutes];
 }

@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import type { DebutEvent, DebutReportEntry } from "@/types";
-import { getDebutWindow } from "@/lib/data";
+import { getDebutWindow, getFactPeople } from "@/lib/data";
+import { MIN_YEAR_PEOPLE, debutYearCounts } from "@/lib/people";
+import { ChipNav } from "@/components/people-list";
 import { PageHeader } from "@/components/page-header";
 import { PlatformBadge } from "@/components/platform-badge";
 import { Avatar } from "@/components/avatar";
@@ -134,7 +136,11 @@ export default async function DebutPage({
   const since = rangeStart(range);
 
   // 기간 시작 이후에 처음 감지된 채널만 — 기간이 지나면(3개월 탭이면 90일) 목록에서 빠진다
-  const { confirmed, detected, detectedTotal, upcoming, webOnly } = await getDebutWindow(new Date(since).toISOString());
+  const [{ confirmed, detected, detectedTotal, upcoming, webOnly }, facts] = await Promise.all([
+    getDebutWindow(new Date(since).toISOString()),
+    getFactPeople(),
+  ]);
+  const years = facts ? debutYearCounts(facts.people).filter((x) => x.n >= MIN_YEAR_PEOPLE) : [];
   // 데뷔 확인 = 우리가 감지한 데뷔(🎀·웹 확인) + 웹에서만 찾은 데뷔, 최신순
   const confirmedRows = [
     ...confirmed.map((d) => ({ at: d.debutAt, d, r: null as DebutReportEntry | null })),
@@ -220,6 +226,14 @@ export default async function DebutPage({
           <p className="text-xs text-muted-2 text-center">최근 {MAX_DETECTED}개만 보여줘요 (전체 {detectedTotal}개)</p>
         ) : null}
       </section>
+
+      {years.length ? (
+        <section className="flex flex-col gap-2.5">
+          <h2 className="font-bold">연도별 데뷔 버튜버</h2>
+          <p className="text-xs text-muted-2 -mt-1">데뷔일을 확인한 버튜버를 데뷔한 해별로 모았어요.</p>
+          <ChipNav items={years.map((x) => ({ key: String(x.year), href: `/debut/${x.year}`, label: `${x.year}년 데뷔`, n: x.n }))} />
+        </section>
+      ) : null}
     </div>
   );
 }

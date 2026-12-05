@@ -13,7 +13,7 @@ import {
 import { curatedProfile } from "./profiles";
 import { searchChannels } from "./search";
 import { listSongsOut, songsForProfile, youtubeForProfile, youtubeLiveItems, ytOnlyProfile } from "./youtube/view";
-import { calendarMonth, factsForProfile, upcomingEvents } from "./calendar/view";
+import { calendarMonth, factPeople, factsForProfile, upcomingEvents } from "./calendar/view";
 import { socialForProfile } from "./social/view";
 import { duoPage, egoGraph, graphDegree, graphSearch, sitemapDuos, sitemapTopics, topicPage } from "./graph/view";
 import { introClips } from "./clips/intro";
@@ -492,6 +492,9 @@ export function buildApi(store: SqliteStore) {
 
   // 주간 요약이 있는 주 목록 (최신 먼저)
   app.get("/api/weekly/weeks", async () => ({ weeks: weekStarts(store) }));
+
+  // 생일·데뷔일을 아는 버튜버 명단 (웹의 월별 생일·연도별 데뷔 페이지)
+  app.get("/api/calendar/people", async () => factPeople(store));
 
   // 다가오는 기념일 (홈) — 오늘부터 ?days=7 일
   app.get("/api/calendar/upcoming", async (req) => {

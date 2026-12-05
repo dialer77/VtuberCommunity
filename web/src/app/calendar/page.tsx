@@ -206,6 +206,17 @@ export default async function CalendarPage({ searchParams }: { searchParams: Sea
         </>
       )}
 
+      <p className="text-sm text-muted">
+        {mo}월에 생일인 버튜버만 모아 보려면{" "}
+        <Link href={`/birthday/${mo}`} className="text-accent hover:underline">
+          {mo}월 생일 버튜버
+        </Link>
+        , 데뷔한 해별로는{" "}
+        <Link href={`/debut/${y}`} className="text-accent hover:underline">
+          {y}년 데뷔 버튜버
+        </Link>
+        를 보세요.
+      </p>
       <CalendarNotice />
     </div>
   );

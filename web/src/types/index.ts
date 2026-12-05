@@ -341,6 +341,21 @@ export interface CalendarEvent {
   agency?: string | null;
 }
 
+/** 생일·데뷔일을 아는 버튜버 한 명 (월별 생일·연도별 데뷔 페이지) */
+export interface FactPerson {
+  name: string;
+  vtuber: { platform: Platform; channelId: string };
+  /** MM-DD */
+  birthday: string | null;
+  /** YYYY-MM-DD */
+  debutDate: string | null;
+  agency: string | null;
+  /** 보이는 키리누키 수 */
+  clips: number;
+  /** 최근 30일 시청시간 순위 (상위 300 안) */
+  rank: number | null;
+}
+
 export interface CalendarMonth {
   month: string;
   today: string;

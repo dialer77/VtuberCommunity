@@ -3,6 +3,7 @@
 import type { SqliteStore } from "../store/sqlite";
 import type { Platform } from "../domain";
 import type { FactSource } from "./store";
+import { resolveChannelTags, tagById } from "../tags/catalog";
 
 export type CalendarEventType = "birthday" | "anniversary" | "days" | "debut" | "debut_upcoming" | "song";
 
@@ -195,4 +196,47 @@ export function factsForProfile(store: SqliteStore, platform: Platform, channelI
     sources,
     next: next ? { date: next.date, label: next.label, dDay: Math.round((Date.parse(next.date) - Date.parse(today)) / DAY_MS) } : null,
   };
+}
+
+/** 생일·데뷔일 명단 한 명 (월별 생일·연도별 데뷔 페이지) */
+export interface FactPerson {
+  name: string;
+  vtuber: { platform: Platform; channelId: string };
+  /** MM-DD */
+  birthday: string | null;
+  /** YYYY-MM-DD */
+  debutDate: string | null;
+  /** 소속사 (태그로 알 수 있을 때) */
+  agency: string | null;
+  /** 보이는 키리누키 수 */
+  clips: number;
+  /** 최근 30일 시청시간 순위 (상위 300 안일 때) */
+  rank: number | null;
+}
+
+/** 생일이나 데뷔일을 아는 버튜버 전부 (프로필이 있는 사람만). 웹이 월별·연도별로 나눠 쓴다 */
+export function factPeople(store: SqliteStore): { today: string; people: FactPerson[] } {
+  const clips = new Map(store.clips.vtubersWithClips(1).map((v) => [`${v.platform}:${v.channelId}`, v.n]));
+  const rank = new Map(store.getPeriodRanking(30, "watch", 300).ranking.map((r, i) => [`${r.platform}:${r.channelId}`, i + 1]));
+  const agencyOf = (platform: Platform, channelId: string): string | null => {
+    if (platform === "youtube") return store.youtube.getVtuber(channelId)?.group ?? null;
+    for (const id of resolveChannelTags(channelId, store.lastRawTags(channelId))) {
+      const t = tagById(id);
+      if (t?.kind === "agency") return t.label;
+    }
+    return null;
+  };
+  const people = entries(store).map((e) => {
+    const k = `${e.vtuber.platform}:${e.vtuber.channelId}`;
+    return {
+      name: e.name,
+      vtuber: e.vtuber,
+      birthday: e.birthday,
+      debutDate: e.debutDate,
+      agency: agencyOf(e.vtuber.platform, e.vtuber.channelId),
+      clips: clips.get(k) ?? 0,
+      rank: rank.get(k) ?? null,
+    };
+  });
+  return { today: kstToday(), people };
 }

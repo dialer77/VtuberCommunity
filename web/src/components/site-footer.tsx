@@ -7,11 +7,31 @@ const FOOTER_LINKS = [
   { href: "/contact", label: "문의" },
 ];
 
+// 모아 보기 — 모든 페이지에서 허브 페이지로 이어지는 링크 (검색엔진이 허브를 찾기 쉽게)
+const HUB_LINKS = [
+  { href: "/clips", label: "키리누키" },
+  { href: "/worldcup", label: "클립 월드컵" },
+  { href: "/weekly", label: "이번 주 버튜버" },
+  { href: "/ranking", label: "시청자 랭킹" },
+  { href: "/debut", label: "신규 데뷔" },
+  { href: "/birthday", label: "버튜버 생일" },
+  { href: "/calendar", label: "기념일 캘린더" },
+  { href: "/songs", label: "노래 모음" },
+  { href: "/issue", label: "이슈" },
+];
+
 export function SiteFooter() {
   return (
     <footer className="border-t border-border mt-8">
       <div className="max-w-6xl mx-auto px-5 py-8 flex flex-col gap-3 text-muted-2">
-        <nav className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
+        <nav aria-label="모아 보기" className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
+          {HUB_LINKS.map((l) => (
+            <Link key={l.href} href={l.href} className="hover:text-foreground transition-colors">
+              {l.label}
+            </Link>
+          ))}
+        </nav>
+        <nav className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs">
           {FOOTER_LINKS.map((l) => (
             <Link
               key={l.href}
