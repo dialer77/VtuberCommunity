@@ -93,7 +93,9 @@ export function birthdayMonthText(month: number, list: FactPerson[], total: numb
     .sort((a, b) => a.d.localeCompare(b.d))[0];
   if (upcoming) {
     const n = daysBetween(today, upcoming.d);
-    out.push(n === 0 ? `오늘은 ${upcoming.p.name}의 생일이에요.` : n <= 45 ? `다음 생일은 ${mdLabel(upcoming.p.birthday!)}(${upcoming.p.name}, D-${n})이에요.` : "");
+    // 같은 날 생일이 여럿이면 모두
+    const same = list.filter((p) => p.birthday === upcoming.p.birthday).map((p) => p.name).slice(0, 3).join("·");
+    out.push(n === 0 ? `오늘은 ${same}의 생일이에요.` : n <= 45 ? `다음 생일은 ${mdLabel(upcoming.p.birthday!)}(${same}, D-${n})이에요.` : "");
   }
   return out.filter(Boolean).join(" ");
 }
