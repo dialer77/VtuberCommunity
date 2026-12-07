@@ -104,7 +104,9 @@ export function profileDescription(p: ChannelProfile): string {
     factsText(p),
     topics.length ? `주로 ${topics.join("·")} 방송.` : "",
     p.isLive ? "지금 방송 중." : p.broadcasts[0] ? `최근 방송 ${kstDay(p.broadcasts[0])}.` : "",
-    `방송 기록 ${p.broadcastCount}회, 최고 동접 ${p.peakViewers.toLocaleString("ko-KR")}명.`,
+    p.stats?.recent
+      ? `최근 30일 평균 시청자 ${p.stats.recent.avgViewers.toLocaleString("ko-KR")}명, 최고 동접 ${p.stats.recent.peakViewers.toLocaleString("ko-KR")}명${p.stats.recent.rank && p.stats.recent.rank <= 300 ? `, 시청시간 ${p.stats.recent.rank}위` : ""}.`
+      : `방송 기록 ${p.broadcastCount}회, 최고 동접 ${p.peakViewers.toLocaleString("ko-KR")}명.`,
     p.clips?.total ? `키리누키 ${p.clips.total}개.` : "",
     p.songs?.total ? `노래 ${p.songs.total}곡.` : "",
   ];

@@ -1117,6 +1117,57 @@ export class SqliteStore implements Store {
     });
   }
 
+  /**
+   * 날짜 구간(KST, 양끝 포함)에 방송한 채널 전부의 합계 — 월간 순위 기록·프로필 통계용 (정렬·자르기는 호출 쪽).
+   * 이름은 구간 안 마지막 날 기준. 같은 구간은 10분 동안 메모리에 둔다 (프로필마다 다시 묶지 않게)
+   */
+  getRangeItems(fromDate: string, toDate: string): PeriodRankingItem[] {
+    const key = `${fromDate}~${toDate}`;
+    const hit = this.rangeCache.get(key);
+    if (hit && Date.now() - hit.at < 600_000) return hit.items;
+    const rows = this.db
+      .prepare(`
+        SELECT channel_id, platform, SUM(live_minutes) AS lm, SUM(viewer_minutes) AS vm, MAX(peak_viewers) AS pk,
+          COUNT(*) AS d, MAX(date) AS last
+        FROM channel_daily WHERE date >= ? AND date <= ?
+        GROUP BY channel_id
+      `)
+      .all(fromDate, toDate) as unknown as Array<Record<string, unknown>>;
+    const nameAt = this.db.prepare(`SELECT name, last_title FROM channel_daily WHERE channel_id = ? AND date = ?`);
+    const items = rows.map((r) => {
+      const lm = Number(r.lm ?? 0);
+      const vm = Number(r.vm ?? 0);
+      const platform = r.platform as Platform;
+      const channelId = r.channel_id as string;
+      const n = nameAt.get(channelId, r.last as string) as { name: string; last_title: string | null } | undefined;
+      return {
+        channelId,
+        channelName: n?.name ?? channelId,
+        platform,
+        channelUrl: channelUrl(platform, channelId),
+        watchHours: vm / 60,
+        avgViewers: lm > 0 ? Math.round(vm / lm) : 0,
+        peakViewers: Number(r.pk ?? 0),
+        liveHours: lm / 60,
+        days: Number(r.d ?? 0),
+        title: n?.last_title ?? null,
+      };
+    });
+    if (this.rangeCache.size > 50) this.rangeCache.clear();
+    this.rangeCache.set(key, { at: Date.now(), items });
+    return items;
+  }
+  private rangeCache = new Map<string, { at: number; items: PeriodRankingItem[] }>();
+
+  /** 일별 집계가 있는 달과 그 달의 첫·마지막 날, 집계된 날 수 (최근 달 먼저) */
+  trackedMonths(): { month: string; first: string; last: string; days: number }[] {
+    return (
+      this.db
+        .prepare(`SELECT substr(date, 1, 7) AS m, MIN(date) AS a, MAX(date) AS b, COUNT(DISTINCT date) AS d FROM channel_daily GROUP BY m ORDER BY m DESC`)
+        .all() as unknown as Array<{ m: string; a: string; b: string; d: number }>
+    ).map((r) => ({ month: r.m, first: r.a, last: r.b, days: Number(r.d) }));
+  }
+
   /** 일별 집계가 시작된 날 (주간 요약 목록의 첫 주) */
   firstTrackedDate(): string | null {
     return (this.db.prepare(`SELECT MIN(date) AS d FROM channel_daily`).get() as { d: string | null }).d ?? null;

@@ -11,6 +11,7 @@ import {
   type TagDef,
 } from "./tags/catalog";
 import { curatedProfile } from "./profiles";
+import { channelStats, monthlyRanking, rankingMonths, type RankPlatform } from "./ranking/monthly";
 import { searchChannels } from "./search";
 import { listSongsOut, songsForProfile, youtubeForProfile, youtubeLiveItems, ytOnlyProfile } from "./youtube/view";
 import { calendarMonth, factPeople, factsForProfile, upcomingEvents } from "./calendar/view";
@@ -307,6 +308,8 @@ export function buildApi(store: SqliteStore) {
       intros: store.clips.vtubersWithClips(10).map(({ platform, channelId }) => ({ platform, channelId })),
       // 주간 요약: 최근 12주
       weeks: weekStarts(store, 12),
+      // 월간 순위 기록 (7일 이상 집계된 달 — 웹의 noindex 기준과 같게)
+      rankingMonths: store.trackedMonths().filter((m) => m.days >= 7).map((m) => m.month),
     };
   });
 
@@ -349,6 +352,7 @@ export function buildApi(store: SqliteStore) {
       facts: factsForProfile(store, profile.platform, profile.channelId),
       social: socialForProfile(store, profile.platform, profile.channelId, youtube?.ytChannelId ?? null),
       graphDegree: graphDegree(store, profile.platform, profile.channelId),
+      stats: channelStats(store, profile.platform, profile.channelId),
     };
   });
 
@@ -603,6 +607,19 @@ export function buildApi(store: SqliteStore) {
     }
     const ranking = store.getRanking(Number(q.window) || 180, Number(q.limit) || 30);
     return { count: ranking.length, ranking };
+  });
+
+  // 월간 순위 기록 ?month=YYYY-MM&metric=watch|avg|peak|hours&platform=all|chzzk|soop
+  app.get("/api/ranking/monthly", async (req, reply) => {
+    const q = req.query as { month?: string; metric?: string; platform?: string; limit?: string };
+    const metric: RankingMetric = q.metric === "avg" || q.metric === "peak" || q.metric === "hours" ? q.metric : "watch";
+    const platform: RankPlatform = q.platform === "chzzk" || q.platform === "soop" ? q.platform : "all";
+    const r = monthlyRanking(store, String(q.month ?? ""), metric, platform, Math.min(200, Number(q.limit) || 100));
+    if (!r) {
+      reply.code(404);
+      return { error: "기록이 없는 달이에요", months: rankingMonths(store) };
+    }
+    return r;
   });
 
   // V코인 시세판 (시청자 기반 지수 + 등락률). sort=cap|gainers|losers

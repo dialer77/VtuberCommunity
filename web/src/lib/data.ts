@@ -24,6 +24,7 @@ import type {
   Song,
   CalendarMonth,
   FactPerson,
+  MonthlyRanking,
   CalendarEvent,
   EgoGraph,
   TopicPage,
@@ -58,6 +59,7 @@ import {
   fetchSongs,
   fetchCalendar,
   fetchFactPeople,
+  fetchMonthlyRanking,
   fetchUpcomingEvents,
   fetchGraphNode,
   fetchTopicPage,
@@ -296,6 +298,15 @@ export async function getCalendar(month: string): Promise<CalendarMonth | null> 
 export async function getFactPeople(): Promise<{ today: string; people: FactPerson[] } | null> {
   try {
     return await fetchFactPeople();
+  } catch {
+    return null;
+  }
+}
+
+/** 월간 순위 기록 — 기록 없는 달은 "none", 백엔드 실패는 null */
+export async function getMonthlyRanking(month: string, metric: string, platform: string, limit = 100): Promise<MonthlyRanking | "none" | null> {
+  try {
+    return (await fetchMonthlyRanking(month, metric, platform, limit)) ?? "none";
   } catch {
     return null;
   }

@@ -1,15 +1,16 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import type { PeriodRankingEntry, RankingMetric, RankingPeriod } from "@/types";
-import { getRanking, getRising, getPeriodRanking } from "@/lib/data";
+import { getRanking, getRising, getPeriodRanking, getMonthlyRanking } from "@/lib/data";
+import { currentKstMonth, monthLabel, monthlyPath } from "@/lib/monthly-ranking";
 import { PageHeader } from "@/components/page-header";
 import { PlatformBadge } from "@/components/platform-badge";
 import { Avatar } from "@/components/avatar";
 import { formatCount, formatYmd } from "@/lib/format";
 
 export const metadata: Metadata = {
-  title: "랭킹",
-  description: "오늘·주간·월간 버튜버 랭킹 — 총 시청시간, 평균 시청자, 최고 동접, 방송시간 기준. 실시간 급상승 포함.",
+  title: "버튜버 순위 — 실시간·주간·월간 시청자 랭킹",
+  description: "치지직·SOOP 버튜버 시청자 순위 — 총 시청시간, 평균 시청자, 최고 동접, 방송시간 기준. 실시간 급상승과 달마다 남기는 월간 순위 기록 포함.",
   // 기간·기준(?period=&metric=)이 달라도 대표 주소는 하나
   alternates: { canonical: "/ranking" },
 };
@@ -224,6 +225,31 @@ async function PeriodRankingList({
   );
 }
 
+/** 월간 순위 기록 바로가기 (주소가 고정된 달별 페이지) */
+async function MonthlyArchive() {
+  const now = currentKstMonth();
+  const r = await getMonthlyRanking(now, "watch", "all", 1);
+  const months = r && r !== "none" ? r.months : [];
+  if (!months.length) return null;
+  return (
+    <section className="flex flex-col gap-2 rounded-xl border border-border bg-surface p-4">
+      <h2 className="text-sm font-bold">월간 순위 기록</h2>
+      <p className="text-xs text-muted">달마다 순위를 따로 남겨요. 지난달 순위와 치지직·SOOP 순위를 나눠 볼 수 있어요.</p>
+      <ul className="flex flex-col gap-1 text-sm">
+        {months.map((m) => (
+          <li key={m} className="flex flex-wrap gap-x-3">
+            <Link href={monthlyPath(m, "all")} className="font-semibold text-accent hover:underline">
+              {monthLabel(m)} 버튜버 순위{m === now ? " (진행 중)" : ""}
+            </Link>
+            <Link href={monthlyPath(m, "chzzk")} className="text-muted hover:text-foreground">치지직</Link>
+            <Link href={monthlyPath(m, "soop")} className="text-muted hover:text-foreground">SOOP</Link>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 export default async function RankingPage({
   searchParams,
 }: {
@@ -241,6 +267,7 @@ export default async function RankingPage({
       <PageHeader title="랭킹" description={`${desc} 기준. 방송 시청자를 1분마다 집계해요.`} live={period === "live"} />
       <Tabs items={PERIODS} active={period} link={(p) => href(p, metric)} />
       {period === "live" ? <LiveRanking /> : <PeriodRankingList period={period} metric={metric} />}
+      <MonthlyArchive />
     </div>
   );
 }

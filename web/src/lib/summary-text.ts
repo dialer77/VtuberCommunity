@@ -46,6 +46,14 @@ export function profileSummary(p: ChannelProfile): string {
     if (p.broadcastCount > 0) {
       out.push(`버모아가 기록한 방송은 ${count(p.broadcastCount)}회, 최고 동시 시청자는 ${count(p.peakViewers)}명이에요.`);
     }
+    const r = p.stats?.recent;
+    if (r) {
+      out.push(
+        r.rank && r.rank <= 300
+          ? `최근 30일 평균 시청자는 ${count(r.avgViewers)}명이고, 총 시청시간은 버튜버 가운데 ${r.rank}위예요.`
+          : `최근 30일 평균 시청자는 ${count(r.avgViewers)}명이에요.`,
+      );
+    }
   }
 
   const c = p.clips;

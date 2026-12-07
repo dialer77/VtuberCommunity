@@ -146,6 +146,48 @@ export interface PeriodRanking {
   ranking: PeriodRankingEntry[];
 }
 
+export type RankPlatform = "all" | "chzzk" | "soop";
+
+export interface MonthlyRankingEntry extends PeriodRankingEntry {
+  rank: number;
+  /** 지난달 같은 기준 순위 (없으면 null) */
+  prevRank: number | null;
+  agency: string | null;
+}
+
+/** 월간 순위 기록 (/ranking/2026-11) */
+export interface MonthlyRanking {
+  month: string;
+  metric: RankingMetric;
+  platform: RankPlatform;
+  from: string;
+  to: string;
+  complete: boolean;
+  partialStart: boolean;
+  daysTracked: number;
+  totals: { channels: number; watchHours: number; liveHours: number; chzzk: number; soop: number };
+  ranking: MonthlyRankingEntry[];
+  /** 기준별 1위 */
+  leaders: Record<RankingMetric, { name: string; platform: Platform; channelId: string; value: number } | null>;
+  months: string[];
+}
+
+/** 프로필 시청자 통계 (치지직·SOOP만) */
+export interface ChannelStats {
+  recent: {
+    days: number;
+    from: string;
+    avgViewers: number;
+    peakViewers: number;
+    liveHours: number;
+    watchHours: number;
+    broadcastDays: number;
+    rank: number | null;
+    total: number;
+  } | null;
+  lastMonth: { month: string; rank: number; total: number; avgViewers: number; peakViewers: number; liveHours: number } | null;
+}
+
 /** 급상승 아이템 (윈도우 내 시청자 변화율) */
 export interface RisingEntry {
   channelId: string;
@@ -248,6 +290,8 @@ export interface ChannelProfile {
   social?: ProfileSocial | null;
   /** 관계 그래프에서 이어진 수 (0 이면 관계도 탭 숨김) */
   graphDegree?: number;
+  /** 시청자 통계 (치지직·SOOP, 기록이 없으면 null) */
+  stats?: ChannelStats | null;
 }
 
 export type GraphNodeType = "vtuber" | "agency" | "group" | "game" | "event" | "issue";

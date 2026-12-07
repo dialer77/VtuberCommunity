@@ -12,7 +12,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // 백엔드가 멈춰 있어도 사이트맵은 나가야 하므로 프로필·클립은 실패하면 뺀다
   const [issues, entries, facts] = await Promise.all([
     getIssues(),
-    fetchSitemapEntries().catch(() => ({ channels: [], clips: [], topics: [], duos: [], intros: [], weeks: [] as string[] })),
+    fetchSitemapEntries().catch(() => ({ channels: [], clips: [], topics: [], duos: [], intros: [], weeks: [] as string[], rankingMonths: [] as string[] })),
     getFactPeople(),
   ]);
   const latestIssue = issues[0]?.publishedAt;
@@ -95,5 +95,15 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: i === 0 ? 0.8 : 0.5,
   }));
 
-  return [...staticRoutes, ...birthdayRoutes, ...debutYearRoutes, ...weekRoutes, ...issueRoutes, ...profileRoutes, ...introRoutes, ...topicRoutes, ...duoRoutes, ...clipRoutes];
+  // 월간 순위 기록 (7일 이상 집계된 달) — 전체·치지직·SOOP
+  const thisMonth = new Date(Date.now() + 9 * 3_600_000).toISOString().slice(0, 7);
+  const rankingRoutes: MetadataRoute.Sitemap = entries.rankingMonths.flatMap((m) =>
+    ["", "/chzzk", "/soop"].map((p) => ({
+      url: `${SITE}/ranking/${m}${p}`,
+      changeFrequency: m === thisMonth ? ("daily" as const) : ("yearly" as const),
+      priority: p ? 0.6 : 0.7,
+    })),
+  );
+
+  return [...staticRoutes, ...rankingRoutes, ...birthdayRoutes, ...debutYearRoutes, ...weekRoutes, ...issueRoutes, ...profileRoutes, ...introRoutes, ...topicRoutes, ...duoRoutes, ...clipRoutes];
 }

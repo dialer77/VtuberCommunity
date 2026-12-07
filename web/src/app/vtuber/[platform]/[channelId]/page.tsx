@@ -32,7 +32,9 @@ export async function generateMetadata({
   const description = profileDescription(p);
   const title = p.ytOnly
     ? `${p.name} (YouTube) 노래·영상·클립`
-    : `${p.name} (${PLATFORMS[p.platform].label}) 방송 기록·클립`;
+    : p.stats?.recent
+      ? `${p.name} 시청자수·방송 통계 (${PLATFORMS[p.platform].label})`
+      : `${p.name} (${PLATFORMS[p.platform].label}) 방송 기록·클립`;
   return {
     title,
     description,
@@ -253,6 +255,7 @@ export default async function VtuberProfilePage({
           <StatBox label="감지일" value={formatDate(p.firstSeenAt)} />
         </section>
       )}
+      {p.stats ? <ViewerStats name={p.name} stats={p.stats} platform={p.platform} /> : null}
 
       {/* 탭: 이전 방송 기록 · 공식 영상(유튜브 채널이 연결됐을 때) · 노래 · 키리누키(클립이 있을 때) */}
       {yt || clips || songs || social || hasMap ? (
@@ -458,6 +461,39 @@ function TabLink({ href, active, label }: { href: string; active: boolean; label
     >
       {label}
     </Link>
+  );
+}
+
+/** 시청자 통계 — 최근 30일 + 지난달 월간 순위 (치지직·SOOP 일별 집계) */
+function ViewerStats({ name, stats, platform }: { name: string; stats: NonNullable<ChannelProfile["stats"]>; platform: ChannelProfile["platform"] }) {
+  const r = stats.recent;
+  const lm = stats.lastMonth;
+  const h = (x: number) => (x < 1 ? `${Math.max(1, Math.round(x * 60))}분` : `${x >= 100 ? formatCount(Math.round(x)) : x.toFixed(1)}시간`);
+  const monthText = (m: string) => `${Number(m.slice(0, 4))}년 ${Number(m.slice(5, 7))}월`;
+  return (
+    <section aria-label="시청자 통계" className="flex flex-col gap-3">
+      <h2 className="text-base font-bold">{name} 시청자 통계</h2>
+      {r ? (
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <StatBox label="평균 시청자 (30일)" value={`${formatCount(r.avgViewers)}명`} />
+          <StatBox label="최고 동접 (30일)" value={`${formatCount(r.peakViewers)}명`} />
+          <StatBox label="방송시간 (30일)" value={`${h(r.liveHours)} · ${r.broadcastDays}일`} />
+          {r.rank && r.rank <= 300 ? <StatBox label="시청시간 순위 (30일)" value={`${r.rank}위`} /> : <StatBox label="총 시청시간 (30일)" value={h(r.watchHours)} />}
+        </div>
+      ) : (
+        <p className="text-sm text-muted">최근 30일에는 집계된 방송이 없어요.</p>
+      )}
+      {lm ? (
+        <p className="text-sm text-muted">
+          {monthText(lm.month)}에는 평균 시청자 {formatCount(lm.avgViewers)}명, 최고 동접 {formatCount(lm.peakViewers)}명, 방송 {h(lm.liveHours)}
+          {lm.rank <= 100 ? `으로 총 시청시간 ${lm.rank}위였어요` : "이었어요"}.{" "}
+          <Link href={`/ranking/${lm.month}/${platform}`} className="text-accent hover:underline">
+            {monthText(lm.month)} {PLATFORMS[platform].label} 버튜버 순위 보기
+          </Link>
+        </p>
+      ) : null}
+      <p className="text-[11px] text-muted-2">치지직·SOOP 공개 방송의 시청자 수를 1분마다 모아 계산했어요.</p>
+    </section>
   );
 }
 

@@ -23,6 +23,7 @@ import type {
   Song,
   CalendarMonth,
   FactPerson,
+  MonthlyRanking,
   CalendarEvent,
   EgoGraph,
   TopicPage,
@@ -297,10 +298,11 @@ export async function fetchSitemapEntries(): Promise<{
   duos: { path: string; weight: number }[];
   intros: { platform: Platform; channelId: string }[];
   weeks: string[];
+  rankingMonths: string[];
 }> {
   const res = await fetch(`${BASE}/api/sitemap`, { cache: "no-store", signal: AbortSignal.timeout(15000) });
   if (!res.ok) throw new Error(`backend /api/sitemap ${res.status}`);
-  const json = (await res.json()) as { channels?: []; clips?: []; topics?: []; duos?: []; intros?: []; weeks?: string[] };
+  const json = (await res.json()) as { channels?: []; clips?: []; topics?: []; duos?: []; intros?: []; weeks?: string[]; rankingMonths?: string[] };
   return {
     channels: json.channels ?? [],
     clips: json.clips ?? [],
@@ -308,6 +310,7 @@ export async function fetchSitemapEntries(): Promise<{
     duos: json.duos ?? [],
     intros: json.intros ?? [],
     weeks: json.weeks ?? [],
+    rankingMonths: json.rankingMonths ?? [],
   };
 }
 
@@ -348,6 +351,15 @@ export async function fetchCalendar(month: string): Promise<CalendarMonth> {
   const res = await fetch(`${BASE}/api/calendar?month=${encodeURIComponent(month)}`, fetchInit());
   if (!res.ok) throw new Error(`backend /api/calendar ${res.status}`);
   return (await res.json()) as CalendarMonth;
+}
+
+/** 월간 순위 기록. 기록 없는 달이면 null */
+export async function fetchMonthlyRanking(month: string, metric: string, platform: string, limit = 100): Promise<MonthlyRanking | null> {
+  const q = new URLSearchParams({ month, metric, platform, limit: String(limit) });
+  const res = await fetch(`${BASE}/api/ranking/monthly?${q}`, fetchInit());
+  if (res.status === 404) return null;
+  if (!res.ok) throw new Error(`backend /api/ranking/monthly ${res.status}`);
+  return (await res.json()) as MonthlyRanking;
 }
 
 /** 생일·데뷔일을 아는 버튜버 명단 */
