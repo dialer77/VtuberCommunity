@@ -28,6 +28,24 @@
 | www | `web/next.config.ts` redirects 가 `www.vmoa.live` → `https://vmoa.live` 308 |
 | 원격 관리 | 개발 PC 에서 `ssh vmoa-mini` (키 `~/.ssh/vmoa_minipc_ed25519`, 미니PC 방화벽은 LAN 만 허용) |
 
+## 같은 미니PC의 다른 사이트 (2026-12-10 Vercel 에서 전부 옮김)
+
+터널 `vmoa-web` 하나로 받고, 사이트마다 작업 스케줄러 작업 하나. `deploy/windows-web/setup-site.ps1` 로 등록 (사용 예는 파일 머리말).
+
+| 주소 | 포트 | 작업 | 폴더 | 배포 방법 |
+|---|---|---|---|---|
+| vmoa.live · www · web | 3000 | `VMOA-Web` | `C:\vmoa-web` | VtuberCommunity push (`web/`) |
+| manyage.com · www | 3001 | `Site-Lucky` (Next.js) | `C:\sites\lucky` | luckyNumberPage push → 자동 빌드·교체 |
+| lab.manyage.com | 3002 | `Site-Robotics` (정적, `npm run build` → `dist`) | `C:\sites\robotics` | robotics-lab push → 자동 빌드·교체 |
+| portfolio.manyage.com | 3003 | `Site-Portfolio` (정적 폴더) | `C:\sites\portfolio\site` | `92_Resume\deploy-site.ps1` (git 없음, 파일 업로드) |
+
+- 다른 사이트 감독도 `C:\vmoa-web\run-web.ps1` · `static-server.mjs` 를 같이 쓴다 (VMOA push 로 이 둘이 바뀌면 VMOA 감독이 복사. 다른 감독은 다음 재시작 때 새 버전).
+- 정적 사이트는 `static-server.mjs` 가 서비스 — 각 사이트 `vercel.json` 의 `cleanUrls`·`headers` 를 그대로 읽는다.
+- `C:\sites\lucky\web.env`: `UPSTASH_REDIS_REST_URL`/`_TOKEN`, `SITE_ENV=production`(IndexNow), `CRON_SECRET`, (받으면) `COINGECKO_API_KEY`·`TWELVEDATA_API_KEY`. 바꾼 뒤 `Stop-ScheduledTask Site-Lucky; Start-ScheduledTask Site-Lucky`.
+- lucky 로또 일일 동기화: 작업 `Site-Lucky-Cron` 매일 06:00 → `C:\sites\lucky\cron.ps1` → `/api/cron/lotto` (예전 Vercel Cron). 로그 `C:\sites\lucky\logs\cron.log`.
+- robotics-lab 은 비공개 저장소 — GitHub 배포 키(읽기 전용, "vmoa-mini") `C:\sites\robotics\deploy_key`, `web.env` 의 `GIT_SSH_COMMAND` 로 받는다.
+- www.manyage.com → manyage.com 308 은 lucky `next.config.ts` redirects 가 한다.
+
 ## 자동 업데이트 (`deploy/windows-web/run-web.ps1`)
 
 1분마다 origin/main 확인 → `web/` 이 바뀌었으면 **쉬는 사본**에서 reset → (lock 바뀌면) `npm ci` → `next build`

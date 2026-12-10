@@ -7,7 +7,7 @@
     1. Node·Git 확인, SYSTEM 계정이 저장소를 다룰 수 있게 git safe.directory 등록
     2. C:\vmoa-web 준비 — 감독 스크립트 복사, web.env 저장 (Administrators·SYSTEM 만 읽기)
     3. 절전 끔
-    4. cloudflared 설치 + 터널 서비스 (web.vmoa.live · vmoa.live · www.vmoa.live → localhost:3000)
+    4. cloudflared 설치 + 터널 서비스 (web.vmoa.live · vmoa.live · www.vmoa.live → localhost:3000, manyage.com 사이트들 → 3001~3003)
     5. 작업 스케줄러 'VMOA-Web' 등록·시작 (첫 빌드는 감독이 한다 — N150 기준 몇 분)
 #>
 param(
@@ -15,7 +15,9 @@ param(
   [int]$Port = 3000,
   [Parameter(Mandatory = $true)][string]$EnvFile,
   [string]$TunnelCredFile = '',
-  [string[]]$Hosts = @('web.vmoa.live', 'vmoa.live', 'www.vmoa.live'),
+  # 'host' = VMOA 포트, 'host=port' = 같은 터널로 받는 다른 사이트 (setup-site.ps1 로 올린 것)
+  [string[]]$Hosts = @('web.vmoa.live', 'vmoa.live', 'www.vmoa.live',
+    'manyage.com=3001', 'www.manyage.com=3001', 'lab.manyage.com=3002', 'portfolio.manyage.com=3003'),
   [string]$RepoUrl = 'https://github.com/dialer77/VtuberCommunity.git'
 )
 $ErrorActionPreference = 'Stop'
@@ -74,7 +76,11 @@ if ($TunnelCredFile) {
   $credDst = Join-Path $cfDir "$tid.json"
   Copy-Item $TunnelCredFile $credDst -Force
   $lines = @("tunnel: $tid", "credentials-file: $credDst", 'ingress:')
-  foreach ($h in $Hosts) { $lines += "  - hostname: $h"; $lines += "    service: http://localhost:$Port" }
+  foreach ($h in $Hosts) {
+    $name, $p = $h -split '=', 2
+    if (-not $p) { $p = $Port }
+    $lines += "  - hostname: $name"; $lines += "    service: http://localhost:$p"
+  }
   $lines += '  - service: http_status:404'
   $cfg = Join-Path $cfDir 'config.yml'
   [IO.File]::WriteAllText($cfg, (($lines -join "`r`n") + "`r`n"), (New-Object Text.UTF8Encoding($false)))
