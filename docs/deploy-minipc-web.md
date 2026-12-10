@@ -41,13 +41,13 @@
 
 - 다른 사이트 감독도 `C:\vmoa-web\run-web.ps1` · `static-server.mjs` 를 같이 쓴다 (VMOA push 로 이 둘이 바뀌면 VMOA 감독이 복사. 다른 감독은 다음 재시작 때 새 버전).
 - 정적 사이트는 `static-server.mjs` 가 서비스 — 각 사이트 `vercel.json` 의 `cleanUrls`·`headers` 를 그대로 읽는다.
-- `C:\sites\lucky\web.env`: `UPSTASH_REDIS_REST_URL`/`_TOKEN`, `SITE_ENV=production`(IndexNow), `CRON_SECRET`, `TWELVEDATA_API_KEY`, (없음) `COINGECKO_API_KEY`. **값을 바꾸면 다시 빌드해야 한다** — 정적으로 굳은 ISR 페이지가 갱신 때 DYNAMIC_SERVER_USAGE 로 실패해 옛 페이지를 계속 냄. 무중단 재빌드: 서비스 중 사본의 `C:\sites\lucky\<active>.sha` 에 `HEAD~1` sha 를 적으면 감독이 쉬는 사본에서 빌드해 교체.
+- `C:\sites\lucky\web.env`: `UPSTASH_REDIS_REST_URL`/`_TOKEN`, `SITE_ENV=production`(IndexNow), `CRON_SECRET`, `TWELVEDATA_API_KEY`, `COINGECKO_API_KEY`. **값을 바꾸면 다시 빌드해야 한다** — 정적으로 굳은 ISR 페이지가 갱신 때 DYNAMIC_SERVER_USAGE 로 실패해 옛 페이지를 계속 냄. 무중단 재빌드: 서비스 중 사본의 `C:\sites\lucky\<active>.sha` 에 `HEAD~1` sha 를 적으면 감독이 쉬는 사본에서 빌드해 교체.
 - lucky 로또 일일 동기화: 작업 `Site-Lucky-Cron` 매일 06:00 → `C:\sites\lucky\cron.ps1` → `/api/cron/lotto` (예전 Vercel Cron). 로그 `C:\sites\lucky\logs\cron.log`.
 - robotics-lab 은 비공개 저장소 — GitHub 배포 키(읽기 전용, "vmoa-mini") `C:\sites\robotics\deploy_key`, `web.env` 의 `GIT_SSH_COMMAND` 로 받는다.
 - www.manyage.com → manyage.com 308 은 lucky `next.config.ts` redirects 가 한다.
 - manyage.com DNS 는 다른 존이라 개발 PC 인증서도 따로: `~/.cloudflared/cert-manyage.pem` (`cert.pem` = vmoa.live).
   `tools/cloudflared.exe tunnel --origincert ~/.cloudflared/cert-manyage.pem route dns --overwrite-dns vmoa-web <host>`
-- `TWELVEDATA_API_KEY` 는 2026-12-10 사용자에게 받아 넣음(주식·금 실시세). `COINGECKO_API_KEY` 는 Vercel 에 비밀 값이라 못 꺼냄 — 코인 페이지는 Vercel 때도 예시값이었다.
+- `TWELVEDATA_API_KEY` 는 2026-12-10 사용자에게 받아 넣음(주식·금 실시세). `COINGECKO_API_KEY` 도 같은 날 받아 넣음. 단 무료(Demo) 키는 과거 시세를 최근 365일까지만 줘서 2015년 등을 쓰는 코인 페이지는 계속 예시값(Vercel 때도 같음) — 실시세로 바꾸려면 유료 플랜이나 다른 과거 시세 소스가 필요.
 
 ### manyage.com 을 Vercel 로 되돌리기 (모두 DNS only)
 
