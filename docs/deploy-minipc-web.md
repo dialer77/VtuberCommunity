@@ -45,6 +45,18 @@
 - lucky 로또 일일 동기화: 작업 `Site-Lucky-Cron` 매일 06:00 → `C:\sites\lucky\cron.ps1` → `/api/cron/lotto` (예전 Vercel Cron). 로그 `C:\sites\lucky\logs\cron.log`.
 - robotics-lab 은 비공개 저장소 — GitHub 배포 키(읽기 전용, "vmoa-mini") `C:\sites\robotics\deploy_key`, `web.env` 의 `GIT_SSH_COMMAND` 로 받는다.
 - www.manyage.com → manyage.com 308 은 lucky `next.config.ts` redirects 가 한다.
+- manyage.com DNS 는 다른 존이라 개발 PC 인증서도 따로: `~/.cloudflared/cert-manyage.pem` (`cert.pem` = vmoa.live).
+  `tools/cloudflared.exe tunnel --origincert ~/.cloudflared/cert-manyage.pem route dns --overwrite-dns vmoa-web <host>`
+- 키 대기: lucky `TWELVEDATA_API_KEY`·`COINGECKO_API_KEY` (Vercel 에 비밀 값이라 못 꺼냄) — 없으면 "그때 샀으면" 주식·금 페이지가 예시값.
+
+### manyage.com 을 Vercel 로 되돌리기 (모두 DNS only)
+
+| 이름 | 종류 | 값 |
+|---|---|---|
+| `manyage.com` | A | `216.198.79.65` (그리고 `64.29.17.65`) |
+| `www` | CNAME | `58b37f4489a26b4e.vercel-dns-017.com` |
+| `lab` | CNAME | `2579e2a5ea7f82de.vercel-dns-017.com` |
+| `portfolio` | CNAME | `24d3cc0132bdf682.vercel-dns-017.com` |
 
 ## 자동 업데이트 (`deploy/windows-web/run-web.ps1`)
 
