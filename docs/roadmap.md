@@ -2,7 +2,7 @@
 
 새 세션은 이 문서부터 읽고 시작합니다. 현재 상태, 남은 설정, 다음 작업 순서, 이미 정한 결정, 작업 규칙을 모았습니다.
 
-기준일: 2026-12-07
+기준일: 2026-12-10
 
 ## 1. 한눈에 보기
 
@@ -10,17 +10,18 @@
 
 | 구성 | 내용 |
 | --- | --- |
-| `web/` | Next.js 16 · React 19, Vercel(`vtuber-community`)에 `main` 푸시 시 자동 배포 |
+| `web/` | Next.js 16 · React 19, **2026-12-10부터 집 미니PC(192.168.0.29)** 에서 실행 + 터널 `vmoa-web` 으로 `vmoa.live` 공개 (`docs/deploy-minipc-web.md`). Vercel(`vtuber-community`)은 예비로 유지 |
 | `server/` | Node 24 + Fastify(tsx). 배포 PC(Windows 10)에서 실행, Cloudflare Tunnel 로 `https://api.vmoa.live` |
 | 수집 데이터 | SQLite `server/data/vmoa.db` (다시 쌓을 수 있음) |
 | 사용자 데이터 | Postgres `USER_DATABASE_URL` (지금은 배포 PC 의 Postgres, 나중에 외부 DB 로 이전) |
 | `app/` | Flutter 스타터 (미빌드, 현재 작업 대상 아님) |
 
-**배포 흐름**: `main` 에 푸시하면 Vercel 이 웹을 배포하고, 배포 PC 감독 스크립트가 1분마다 확인해 `server/**` 가 바뀌었으면 서버를 재시작합니다(패키지가 바뀌면 `npm ci` 포함). 서버 반영 확인은 https://api.vmoa.live/health 의 `version`(커밋 해시)으로 합니다.
+**배포 흐름**: `main` 에 푸시하면 미니PC 감독(`deploy/windows-web/run-web.ps1`)이 1분 안에 쉬는 사본에서 웹을 빌드해 바꿔 끼우고(Vercel 도 계속 자동 배포되지만 DNS 가 미니PC 를 가리킴), 배포 PC 감독 스크립트가 1분마다 확인해 `server/**` 가 바뀌었으면 서버를 재시작합니다(패키지가 바뀌면 `npm ci` 포함). 서버 반영 확인은 https://api.vmoa.live/health 의 `version`(커밋 해시)으로 합니다.
 
 | 문서 | 내용 |
 | --- | --- |
 | `docs/deploy-windows-tunnel.md` | 배포 PC·터널·Vercel 연결, 운영 스크립트 |
+| `docs/deploy-minipc-web.md` | 웹 미니PC 배포·자동 업데이트·Vercel 로 되돌리기 |
 | `docs/issue-collector.md` | 이슈 자동 수집 (Claude 구독 + Claude Code 헤드리스) |
 | `docs/user-accounts.md` | 로그인·최애·웹 푸시 설정, 외부 DB 이전 |
 | `docs/youtube-api.md` | YouTube API 키, 공식 채널 연동(`youtube.ps1`)·키리누키(`clips.ps1`) 운영, 할당량, 지켜야 할 정책 |
@@ -31,6 +32,7 @@
 ## 2. 지금 상태
 
 ### 완료
+- 웹 자체 호스팅 이전 (2026-12-10): Vercel 무료 사용량 초과(봇이 force-dynamic 페이지를 대량 요청) → robots.txt 로 수집 봇 13종 차단 + 웹을 미니PC(N150)로 옮김. 두 사본 교체 빌드로 무중단에 가까운 자동 업데이트, www→apex 리다이렉트는 `next.config.ts`. Vercel 은 예비 (되돌리는 DNS 값은 `docs/deploy-minipc-web.md`)
 - 시청자 통계를 검색어에 맞춘 페이지 (2026-12-07 — "버튜버 순위"·"치지직 버튜버 순위"·"○○ 시청자수"를 노림): ① 월간 순위 기록 `/ranking/<YYYY-MM>`·`/ranking/<YYYY-MM>/chzzk`·`/soop` — 주소가 고정된 달별 순위(상위 100, `?metric=avg|peak|hours`는 같은 canonical). 첫 문단 자동(집계 인원·플랫폼별 인원·시청시간 1~3위·기준별 1위·총 시청/방송시간), 진행 중인 달·집계 시작 전 누락 안내, 지난달 순위는 "지난달 n위" 글자만(오름·내림 표시 없음). 평균 시청자는 그 달 10시간 이상 방송한 채널만. 7일 미만 집계된 달은 noindex·사이트맵 제외. `/ranking` 아래에 월간 기록 바로가기, 제목을 "버튜버 순위 — …"로. ② 프로필(치지직·SOOP): 30일 기록이 있으면 제목을 "이름 시청자수·방송 통계 (플랫폼)"로, 설명·요약 문단에 최근 30일 평균 시청자·시청시간 순위(300위 안일 때만), "시청자 통계" 칸(30일 평균·최고 동접·방송시간·순위 + 지난달 수치와 그 달 플랫폼 순위 링크). 유튜브 수치는 넣지 않음. 서버 `server/src/ranking/monthly.ts`(`/api/ranking/monthly`, 프로필 `stats`), `store.getRangeItems`(구간 합계, 10분 캐시)·`trackedMonths`. 웹 `web/src/lib/monthly-ranking.ts`, `web/src/components/monthly-ranking-view.tsx`, `web/src/app/ranking/[month]/`
 - 검색 유입용 허브 페이지 (2026-12-05, 방문자 늘리기 — 사이트 쪽 대응): ① 월별 생일 `/birthday`(다가오는 생일 30일·달별 카드)·`/birthday/<1~12>`(그 달 생일 버튜버 날짜순, 첫 문단 자동 — 인원·가장 빠른/늦은 생일·같은 날 생일·소속사·다음 생일). ② 연도별 데뷔 `/debut/<연도>`(달별로 묶음, 첫 문단 — 인원·많이 데뷔한 달·소속사·올해 n주년·다음 기념일), `/debut` 아래 "연도별 데뷔 버튜버" 칩. 3명 미만인 해·아무도 없는 달은 noindex·사이트맵 제외. 재료는 서버 `/api/calendar/people`(`factPeople` — 기념일 캘린더와 같은 생일·데뷔일 + 소속사 태그·키리누키 수·월간 시청시간 순위). ③ 내부 링크: 프로필의 🎂 생일 → 그 달 생일 페이지, 🌱 데뷔 → 그 해 데뷔 페이지, 캘린더 아래 두 페이지 링크, 모든 페이지 푸터에 허브 링크 줄(키리누키·월드컵·주간·랭킹·데뷔·생일·캘린더·노래·이슈). 사이트맵에 추가. 코드 `web/src/lib/people.ts`, `web/src/components/people-list.tsx`, `web/src/app/birthday/`, `web/src/app/debut/[year]/`. 시험: 운영 기념일 데이터를 넣은 DB 사본 + 로컬 웹(생일 159명·데뷔 연도 8개)
 - 콘텐츠 보강 (2026-12-01, 애드센스 반려 대응): ① 소개 페이지(`/about`)를 지금 기능에 맞게 다시 씀 — 볼 수 있는 것(LIVE·키리누키·월드컵·주간·랭킹·노래·캘린더·데뷔·이슈·프로필), 버모아 분류를 만드는 방법(RSS 제목·설명만, AI 도움, 태그 투표로 고침, YouTube 수치 안 씀), 데이터 출처·갱신 주기, 지키는 원칙. ② 프로필 첫머리 "버모아 요약"·주간 요약 첫 문단을 데이터로 자동 작성 (`web/src/lib/summary-text.ts` — 소속·생일·데뷔·최근 방송 주제·방송 기록·키리누키 수·자주 나오는 순간·함께 나오는 버튜버·노래·다음 기념일 / 주간은 클립 수·사건·게임·조합·시청시간 1~3위·데뷔·기념일·노래). 지어내는 문장 없이 모은 값만, 받침에 따라 조사 고름. ③ 월드컵 우승 횟수를 클립에 붙임(`wcWins`, `wc_stats` 합계) — 주간 화제의 클립 점수(좋아요×3 + 우승(최대 5)×2, 이유 "🏆 월드컵 우승 N회"), 추천 점수(`0.4·log1p(우승)`), 클립 카드 🏆 표시
@@ -71,6 +73,7 @@
 - [ ] **공유 미리보기 확인** (배포 후): X(트윗 작성 창에 주소 붙여넣기)·카카오톡(나에게 보내기)에 클립·주간 주소를 붙여 카드가 뜨는지. 카카오는 예전 미리보기를 캐시하므로 처음이면 바로 뜸
 - [ ] **사용자 DB 백업 등록** (로그인 켜기 전에): 관리자 PowerShell 에서 `deploy\windows\backup-userdb.ps1 -Install -OutDir "<다른 디스크·클라우드 동기화 폴더>"` → `-List` 로 첫 백업 확인. pg_dump 실제 실행은 배포 PC 에서 처음 확인됨 (개발 PC 에는 pg_dump 가 없어 가짜 pg_dump 로 흐름만 시험)
 - [ ] **사용자 DB**: `deploy\windows\setup-userdb.ps1` (`docs/user-accounts.md` 1단계). 최애·알림에 더해 4단계(좋아요·재생목록·태그 투표)도 이게 있어야 켜짐
+- [ ] **Cloudflare Bot Fight Mode**: Cloudflare 대시보드 → vmoa.live → Security → Bots → Bot Fight Mode 켜기 (robots.txt 를 무시하는 봇을 미니PC 앞에서 차단)
 - [ ] **구글 로그인**: Google OAuth 클라이언트 발급 → Vercel 환경변수 5개 → 재배포 (`docs/user-accounts.md` 2·3단계)
 - [ ] **애드센스 재검토** (2026-11-30 "가치가 별로 없는 콘텐츠"로 반려): 로딩 화면 제거·클립 월드컵을 배포함. 바로 다시 요청하지 말고, Search Console 색인 페이지가 수십 개 이상으로 늘고 방문이 생긴 뒤(2~4주) 요청. 소개 페이지 최신화·프로필·주간 요약 문단은 2026-12-01 배포함
 - [ ] **애드센스 검토**: 애드센스 화면에서 사이트 소유권 확인(코드 스니펫·메타 태그·ads.txt 모두 적용됨) → 검토 요청. 승인되면 자동 광고를 켜거나, 광고 단위를 만들어 숫자 ID 를 Vercel `NEXT_PUBLIC_ADSENSE_SLOT_*` 에 넣고 재배포
