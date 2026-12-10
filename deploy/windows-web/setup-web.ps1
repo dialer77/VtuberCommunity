@@ -80,7 +80,10 @@ if ($TunnelCredFile) {
   [IO.File]::WriteAllText($cfg, (($lines -join "`r`n") + "`r`n"), (New-Object Text.UTF8Encoding($false)))
   & icacls $cfDir /inheritance:r /grant:r '*S-1-5-18:(OI)(CI)F' '*S-1-5-32-544:(OI)(CI)F' | Out-Null
   if (-not (Get-Service cloudflared -ErrorAction SilentlyContinue)) {
-    & $cf service install 2>$null | Out-Null
+    # cloudflared 는 안내 문구를 stderr 로 내서, Stop 모드면 성공해도 오류로 멈춘다
+    $ErrorActionPreference = 'Continue'
+    & $cf service install *> $null
+    $ErrorActionPreference = 'Stop'
     if (-not (Get-Service cloudflared -ErrorAction SilentlyContinue)) {
       New-Service -Name 'Cloudflared' -DisplayName 'Cloudflared agent' -StartupType Automatic -BinaryPathName ('"{0}"' -f $cf) | Out-Null
     }
