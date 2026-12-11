@@ -11,17 +11,18 @@
 | 구성 | 내용 |
 | --- | --- |
 | `web/` | Next.js 16 · React 19, **2026-12-10부터 집 미니PC(192.168.0.29)** 에서 실행 + 터널 `vmoa-web` 으로 `vmoa.live` 공개 (`docs/deploy-minipc-web.md`). Vercel(`vtuber-community`)은 예비로 유지 |
-| `server/` | Node 24 + Fastify(tsx). 배포 PC(Windows 10)에서 실행, Cloudflare Tunnel 로 `https://api.vmoa.live` |
+| `server/` | Node 24 + Fastify(tsx). **2026-12-11부터 웹과 같은 미니PC `C:\vmoa`** 에서 실행, 터널 `vmoa-web` 으로 `https://api.vmoa.live` (예전 배포 PC 192.168.0.8 은 예비) |
 | 수집 데이터 | SQLite `server/data/vmoa.db` (다시 쌓을 수 있음) |
-| 사용자 데이터 | Postgres `USER_DATABASE_URL` (지금은 배포 PC 의 Postgres, 나중에 외부 DB 로 이전) |
+| 사용자 데이터 | Postgres `USER_DATABASE_URL` — 아직 설치 안 됨(로그인 꺼짐). 켤 때 미니PC 에 `setup-userdb.ps1`, 나중에 외부 DB 로 이전 |
 | `app/` | Flutter 스타터 (미빌드, 현재 작업 대상 아님) |
 
-**배포 흐름**: `main` 에 푸시하면 미니PC 감독(`deploy/windows-web/run-web.ps1`)이 1분 안에 쉬는 사본에서 웹을 빌드해 바꿔 끼우고(Vercel 도 계속 자동 배포되지만 DNS 가 미니PC 를 가리킴), 배포 PC 감독 스크립트가 1분마다 확인해 `server/**` 가 바뀌었으면 서버를 재시작합니다(패키지가 바뀌면 `npm ci` 포함). 서버 반영 확인은 https://api.vmoa.live/health 의 `version`(커밋 해시)으로 합니다.
+**배포 흐름**: `main` 에 푸시하면 미니PC 감독(`deploy/windows-web/run-web.ps1`)이 1분 안에 쉬는 사본에서 웹을 빌드해 바꿔 끼우고(Vercel 도 계속 자동 배포되지만 DNS 가 미니PC 를 가리킴), 미니PC 의 백엔드 감독(`C:\vmoa`, `deploy/windows/run-server.ps1`)이 1분마다 확인해 `server/**` 가 바뀌었으면 서버를 재시작합니다(패키지가 바뀌면 `npm ci` 포함). 서버 반영 확인은 https://api.vmoa.live/health 의 `version`(커밋 해시)으로 합니다.
 
 | 문서 | 내용 |
 | --- | --- |
-| `docs/deploy-windows-tunnel.md` | 배포 PC·터널·Vercel 연결, 운영 스크립트 |
-| `docs/deploy-minipc-web.md` | 웹 미니PC 배포·자동 업데이트·Vercel 로 되돌리기 |
+| `docs/deploy-minipc-web.md` | **미니PC 운영 전체** — 웹·백엔드·다른 사이트, 미니PC 관리(`deploy/minipc/minipc.ps1`: 상태·전원·Windows 업데이트·재부팅), 되돌리기 |
+| `docs/deploy-windows-tunnel.md` | 백엔드 운영 스크립트(`deploy/windows/*.ps1`) 설명. 예전 배포 PC·`vmoa` 터널 기준으로 쓰였으니 경로는 `C:\vmoa` 로 읽기 |
+| `C:\01_Work\INFRA.md` | (저장소 밖) 개인 인프라 지도 — PC·SSH·도메인·터널·사이트·비밀 파일 위치 |
 | `docs/issue-collector.md` | 이슈 자동 수집 (Claude 구독 + Claude Code 헤드리스) |
 | `docs/user-accounts.md` | 로그인·최애·웹 푸시 설정, 외부 DB 이전 |
 | `docs/youtube-api.md` | YouTube API 키, 공식 채널 연동(`youtube.ps1`)·키리누키(`clips.ps1`) 운영, 할당량, 지켜야 할 정책 |
@@ -32,6 +33,7 @@
 ## 2. 지금 상태
 
 ### 완료
+- 백엔드도 미니PC 로 (2026-12-11): 예전 배포 PC 실측(서버 118MB·CPU 1% 남짓·DB 809MB)으로 N150 충분 판단 → `C:\vmoa` 에 설치, `.env`·DB 복사, `api.vmoa.live` 를 `vmoa-web` 터널로. 끊김 약 1분. 예전 PC 는 작업 사용 안 함·`vmoa` 터널 수동(되돌리는 순서는 `docs/deploy-minipc-web.md`). 미니PC 관리 스크립트 `deploy/minipc/minipc.ps1` — Windows 업데이트 매일 04:00 설치·04:15 재부팅, 절전·빠른 시작 끔, SSH 키 로그인만. 같은 날 manyage.com 데이터도 Vercel Upstash → 미니PC SQLite
 - 웹 자체 호스팅 이전 (2026-12-10): Vercel 무료 사용량 초과(봇이 force-dynamic 페이지를 대량 요청) → robots.txt 로 수집 봇 13종 차단 + 웹을 미니PC(N150)로 옮김. 두 사본 교체 빌드로 무중단에 가까운 자동 업데이트, www→apex 리다이렉트는 `next.config.ts`. Vercel 은 예비 (되돌리는 DNS 값은 `docs/deploy-minipc-web.md`). 같은 날 manyage.com·lab·portfolio 도 같은 미니PC·터널로 옮겨 Vercel 프로젝트 4개 모두 예비만 남음 (`deploy/windows-web/setup-site.ps1`)
 - 시청자 통계를 검색어에 맞춘 페이지 (2026-12-07 — "버튜버 순위"·"치지직 버튜버 순위"·"○○ 시청자수"를 노림): ① 월간 순위 기록 `/ranking/<YYYY-MM>`·`/ranking/<YYYY-MM>/chzzk`·`/soop` — 주소가 고정된 달별 순위(상위 100, `?metric=avg|peak|hours`는 같은 canonical). 첫 문단 자동(집계 인원·플랫폼별 인원·시청시간 1~3위·기준별 1위·총 시청/방송시간), 진행 중인 달·집계 시작 전 누락 안내, 지난달 순위는 "지난달 n위" 글자만(오름·내림 표시 없음). 평균 시청자는 그 달 10시간 이상 방송한 채널만. 7일 미만 집계된 달은 noindex·사이트맵 제외. `/ranking` 아래에 월간 기록 바로가기, 제목을 "버튜버 순위 — …"로. ② 프로필(치지직·SOOP): 30일 기록이 있으면 제목을 "이름 시청자수·방송 통계 (플랫폼)"로, 설명·요약 문단에 최근 30일 평균 시청자·시청시간 순위(300위 안일 때만), "시청자 통계" 칸(30일 평균·최고 동접·방송시간·순위 + 지난달 수치와 그 달 플랫폼 순위 링크). 유튜브 수치는 넣지 않음. 서버 `server/src/ranking/monthly.ts`(`/api/ranking/monthly`, 프로필 `stats`), `store.getRangeItems`(구간 합계, 10분 캐시)·`trackedMonths`. 웹 `web/src/lib/monthly-ranking.ts`, `web/src/components/monthly-ranking-view.tsx`, `web/src/app/ranking/[month]/`
 - 검색 유입용 허브 페이지 (2026-12-05, 방문자 늘리기 — 사이트 쪽 대응): ① 월별 생일 `/birthday`(다가오는 생일 30일·달별 카드)·`/birthday/<1~12>`(그 달 생일 버튜버 날짜순, 첫 문단 자동 — 인원·가장 빠른/늦은 생일·같은 날 생일·소속사·다음 생일). ② 연도별 데뷔 `/debut/<연도>`(달별로 묶음, 첫 문단 — 인원·많이 데뷔한 달·소속사·올해 n주년·다음 기념일), `/debut` 아래 "연도별 데뷔 버튜버" 칩. 3명 미만인 해·아무도 없는 달은 noindex·사이트맵 제외. 재료는 서버 `/api/calendar/people`(`factPeople` — 기념일 캘린더와 같은 생일·데뷔일 + 소속사 태그·키리누키 수·월간 시청시간 순위). ③ 내부 링크: 프로필의 🎂 생일 → 그 달 생일 페이지, 🌱 데뷔 → 그 해 데뷔 페이지, 캘린더 아래 두 페이지 링크, 모든 페이지 푸터에 허브 링크 줄(키리누키·월드컵·주간·랭킹·데뷔·생일·캘린더·노래·이슈). 사이트맵에 추가. 코드 `web/src/lib/people.ts`, `web/src/components/people-list.tsx`, `web/src/app/birthday/`, `web/src/app/debut/[year]/`. 시험: 운영 기념일 데이터를 넣은 DB 사본 + 로컬 웹(생일 159명·데뷔 연도 8개)
@@ -65,7 +67,9 @@
 - 검색 노출 보강 (2026-11-12): 사이트맵에 버튜버 프로필(방송 3회 이상 또는 최근 90일 방송, `/api/sitemap`)·키리누키 상세 추가, 프로필 제목 `이름 (플랫폼) 방송 기록·클립`·설명문(소속사·주로 하는 방송·최근 방송일·기록, 방송 제목은 넣지 않음)·canonical·JSON-LD(ProfilePage), 기준 미달 프로필 noindex (`web/src/lib/seo.ts` — 서버 기준과 같게 유지), 프로필 "주로 하는 방송" 요약(카테고리·제목 키워드, 실사·코스프레 같은 민감한 방송 종류는 일부러 제외). 프로필 통계·방송 기록은 스냅샷 보관(7일) 이후에도 방송별 태그 기록·일별 집계로 이어서 보여 줌 (오래된 방송은 날짜·마지막 제목·최고 동접만). 치지직 성인(19세) 방송은 썸네일을 받지 않음 (광고 페이지 안전)
 
 ### 코드는 배포됐고, 사용자가 설정해야 켜지는 것
-배포 PC 작업은 RDP 로 사용자가 직접 실행합니다.
+아래에서 "배포 PC" 는 이제 미니PC(`ssh vmoa-mini`, 저장소 `C:\vmoa`)다. 스크립트는 Claude 가 SSH 로 실행할 수 있고, 브라우저 로그인·키 입력이 필요한 단계만 사용자가 한다.
+
+- [ ] **미니PC BIOS 정전 복구**: 미니PC 앞에서 BIOS → "AC Power Recovery / Restore on AC Power Loss" → Power On (정전 뒤 자동으로 켜지게. 원격으로 못 함)
 
 - [x] **YouTube API 키 등록** (2026-11-10 완료): 배포 PC `server\.env` 의 `YOUTUBE_API_KEY`. 교체할 때는 바탕화면 `youtube-key.txt` → `deploy\windows\setup-youtube.ps1` (`docs/youtube-api.md`). 키가 있으므로 공식 채널 연동이 자동으로 켜져 있음 (하루 보통 2,000단위 아래, 예산 8,000)
 - [ ] **유튜브 매핑 정리**: 배포 후 1~2시간이면 상위 200명 1회차가 끝남. `deploy\windows\youtube.ps1 pending` 으로 후보가 여럿·다시보기만·공용 채널인 버튜버를 `set`/`none` 으로 정리, `list nolink` 중 공식 채널이 있는 버튜버는 `set` (개발 PC 시험 기준 190명 중 확인필요 13명, 링크없음 41명)
@@ -240,10 +244,10 @@
 - 사용자에게는 한국어로 답한다.
 - 검증한 뒤에는 묻지 않고 `main` 에 커밋·푸시한다 (사용자 상시 허락). 커밋 메시지 끝에 `Co-Authored-By` 줄.
 - **web**: Next.js 16 은 예전 지식과 다르다. 코드를 쓰기 전에 `web/node_modules/next/dist/docs/` 의 해당 가이드를 읽는다 (`web/AGENTS.md`).
-- **배포 PC는 직접 조작할 수 없다.** 사용자가 RDP 로 실행할 스크립트·명령을 제공한다. 배포 PC 에서 코드를 고치게 하지 않는다. SSH 원격 관리는 제안하지 않는다.
+- **운영 PC 는 SSH 로 직접 다룬다** (2026-12-11 사용자 허락): 미니PC `ssh vmoa-mini`(웹·백엔드·다른 사이트 전부), 예전 배포 PC `ssh vmoa-api`(예비 — 회사 FieldQA 도 돌므로 VMOA 것만). 운영 PC 에서 코드를 직접 고치지 않는다 — 고친 코드는 push 로 배포. 원격 PowerShell 요령은 `C:\01_Work\INFRA.md`.
 - **PowerShell 스크립트**(`deploy/windows/`): Windows PowerShell 5.1 호환, **UTF-8 BOM + CRLF** 로 저장. 한글 바로 앞에 `$변수` 를 붙여 쓰지 말고 `-f` 포맷을 쓴다. 공통 함수는 `_common.ps1`(`Set-EnvValue`, `Get-EnvValue`, `Invoke-Native`, `Stop-ServerProcess` 등). `server\.env` 는 BOM 없는 UTF-8.
 - **비밀 값**(토큰·키·시크릿·DB 비밀번호)은 출력하거나 커밋하지 않는다. 저장소는 공개다. 사용자에게도 채팅에 붙여넣지 말고 파일이나 각 서비스 화면에 직접 넣으라고 안내한다. 기본 PowerShell 창의 숨김 입력은 Ctrl+V 가 안 되므로 키 입력은 파일 방식을 우선한다.
-- **Cloudflare**: 터널 `vmoa` 만 다룬다. 같은 계정의 다른 터널은 건드리지 않는다. 같은 터널을 두 PC 에서 동시에 실행하지 않는다.
+- **Cloudflare**: 터널 `vmoa-web`(미니PC, 운영)·`vmoa`(예전 배포 PC, 예비)만 다룬다. 같은 계정의 회사 터널(`agentworld`, `vone-fieldqa`)은 건드리지 않는다. 같은 터널을 두 PC 에서 동시에 실행하지 않는다.
 - **새 서버 기능은 설정이 없으면 꺼지게** 만든다 (기존 예: `YOUTUBE_API_KEY`, `USER_DATABASE_URL`, VAPID 키, `ISSUES_ENABLED`, `DEBUTS_ENABLED`). 웹 로그인 UI 는 빌드 시 `NEXT_PUBLIC_AUTH_ENABLED` 로 결정된다.
 
 ## 6. 검증 방법 (이전 작업에서 쓴 것)
@@ -253,7 +257,7 @@
 - 로그인이 필요한 웹 라우트: `next-auth/jwt` 의 `encode` 로 세션 쿠키를 만들어 `/api/me/*` 호출
 - 화면·푸시: 헤드리스 Chrome(CDP)에 쿠키를 넣고 스크린샷. 실제 FCM 구독 → 발송 → 알림 표시까지 확인 가능
 - 저장소 밖 시험 스크립트에서 top-level await 를 쓰면 `.mts` 로 만든다 (tsx)
-- 배포 확인: `https://api.vmoa.live/health` 의 `version`, 웹은 `ssh vmoa-mini` 로 `C:\vmoa-web\logs\supervisor.log`
+- 배포 확인: `https://api.vmoa.live/health` 의 `version`, 웹은 `ssh vmoa-mini` 로 `C:\vmoa-web\logs\supervisor.log`, 전체는 `minipc.ps1 status`
 - 입력마다 결과가 바뀌는 화면: `router.replace` 로 서버 컴포넌트를 다시 그리면 글자 입력 직후의 첫 이동이 다음 입력 때까지 반영되지 않는 문제가 있었음 (Next 16.2). 결과만 같은 출처 API 로 받아 바꾸고 주소는 `history.replaceState`/`pushState` 로 맞춘다 (`components/search/search-view.tsx`). 실제 입력 확인은 Orca 내장 브라우저 `type` 으로
 
 ## 7. 알려진 문제·정리 대상

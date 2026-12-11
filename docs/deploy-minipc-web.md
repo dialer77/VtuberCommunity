@@ -1,8 +1,9 @@
-# 웹 배포 — 미니PC + Cloudflare Tunnel (2026-12-10~)
+# 웹·API 배포 — 미니PC + Cloudflare Tunnel (웹 2026-12-10~, API 2026-12-11~)
 
-> `web/`(Next.js)을 집의 **미니PC(192.168.0.29, Intel N150 · 16GB · Windows 11 Pro)** 에서 실행하고,
-> Cloudflare Tunnel `vmoa-web` 으로 `vmoa.live` · `www.vmoa.live` · `web.vmoa.live` 에 공개한다.
-> API(`server/`)는 다른 PC 그대로 — [deploy-windows-tunnel.md](./deploy-windows-tunnel.md).
+> `web/`(Next.js)과 `server/`(수집기 + API)를 집의 **미니PC(192.168.0.29, Intel N150 · 16GB · Windows 11 Pro)** 에서 실행하고,
+> Cloudflare Tunnel `vmoa-web` 하나로 `vmoa.live` · `www.vmoa.live` · `web.vmoa.live` · `api.vmoa.live` 에 공개한다.
+> 백엔드 스크립트(`deploy/windows/*.ps1`) 사용법은 [deploy-windows-tunnel.md](./deploy-windows-tunnel.md) — 저장소 위치만 미니PC `C:\vmoa`.
+> 미니PC 전원·업데이트 관리는 아래 "미니PC 관리". 개인 인프라 전체 지도는 `C:\01_Work\INFRA.md`.
 
 ## 왜 옮겼나
 
@@ -35,6 +36,7 @@
 | 주소 | 포트 | 작업 | 폴더 | 배포 방법 |
 |---|---|---|---|---|
 | vmoa.live · www · web | 3000 | `VMOA-Web` | `C:\vmoa-web` | VtuberCommunity push (`web/`) |
+| api.vmoa.live | 4000 | `VMOA-Server` (백엔드) | `C:\vmoa` | VtuberCommunity push (`server/`) → 감독이 pull·재시작 |
 | manyage.com · www | 3001 | `Site-Lucky` (Next.js) | `C:\sites\lucky` | luckyNumberPage push → 자동 빌드·교체 |
 | lab.manyage.com | 3002 | `Site-Robotics` (정적, `npm run build` → `dist`) | `C:\sites\robotics` | robotics-lab push → 자동 빌드·교체 |
 | portfolio.manyage.com | 3003 | `Site-Portfolio` (정적 폴더) | `C:\sites\portfolio\site` | `92_Resume\deploy-site.ps1` (git 없음, 파일 업로드) |
@@ -58,6 +60,54 @@
 | `www` | CNAME | `58b37f4489a26b4e.vercel-dns-017.com` |
 | `lab` | CNAME | `2579e2a5ea7f82de.vercel-dns-017.com` |
 | `portfolio` | CNAME | `24d3cc0132bdf682.vercel-dns-017.com` |
+
+## 백엔드 (`server/`) — 2026-12-11 예전 배포 PC 에서 옮김
+
+예전 배포 PC(192.168.0.8, Win10, Ryzen 5600X)에서 실측: 서버 메모리 118MB, CPU 는 한 코어의 1% 남짓, DB 809MB → N150 으로 충분해 옮김.
+
+| 항목 | 값 |
+|---|---|
+| 저장소 | `C:\vmoa` (VtuberCommunity clone, 백엔드 전용 — 웹 사본 `C:\vmoa-web\a·b` 와 별개) |
+| 작업 | `VMOA-Server` (SYSTEM, 부팅 시 + 5분마다 살아 있는지) → `deploy\windows\run-server.ps1` |
+| 설정 | `C:\vmoa\server\.env` (SYSTEM·Administrators 만) — 예전 PC 파일을 그대로 복사. `CLAUDE_BIN=C:\Users\smm1\.local\bin\claude.exe` (미니PC `yong` 계정의 프로필 폴더가 `C:\Users\smm1`) |
+| DB | `C:\vmoa\server\data\vmoa.db` (SQLite). 로그 `C:\vmoa\server\data\logs\` |
+| Claude 수집 | 미니PC 에도 Claude Code 설치 (`claude.ai/install.ps1`), 구독 토큰은 `.env` 의 `CLAUDE_CODE_OAUTH_TOKEN` 그대로 |
+| 공개 | 터널 `vmoa-web` 설정에 `api.vmoa.live → localhost:4000` 추가, DNS 를 `vmoa-web` 터널로 돌림 |
+| 사용자 DB(Postgres) | 아직 없음 (로그인 기능 꺼져 있음). 켤 때 미니PC 에 `deploy\windows\setup-userdb.ps1` |
+
+운영 스크립트는 그대로: `ssh vmoa-mini 'cd C:\vmoa; powershell -ExecutionPolicy Bypass -File deploy\windows\status.ps1'` (issues·clips·youtube·graph 도 같은 방식).
+
+### 예전 배포 PC 로 되돌리기 (미니PC 장애 시)
+
+예전 PC(`ssh vmoa-api`)는 예비: 작업 `VMOA-Server` **사용 안 함**, 서비스 `Cloudflared`(터널 `vmoa`) **수동·중지**. DB 는 2026-12-11 15:10 시점 그대로라 되돌리면 그 뒤 수집분이 빠진다.
+
+1. (미니PC 가 살아 있으면) 미니PC `VMOA-Server` 중지 → `vmoa.db`·`vmoa.db-wal` 을 예전 PC `D:\01_Project\21_VtuberCommunity\server\data\` 로 복사 (`scp -3`)
+2. 예전 PC: `Enable-ScheduledTask VMOA-Server; Start-ScheduledTask VMOA-Server; Set-Service cloudflared -StartupType Automatic; Start-Service cloudflared`
+3. 개발 PC: `tools/cloudflared.exe tunnel route dns --overwrite-dns vmoa api.vmoa.live`
+4. 미니PC 의 `VMOA-Server` 는 끈 채로 둔다 (둘이 같이 수집하면 DB 가 갈라짐)
+
+예전 PC 에는 회사 FieldQA 서버·`vone-fieldqa` 터널(별도 프로세스)도 돈다 — 건드리지 않는다.
+
+## 미니PC 관리 (`deploy/minipc/minipc.ps1`)
+
+```bash
+ssh vmoa-mini 'powershell -NoProfile -ExecutionPolicy Bypass -File C:\vmoa\deploy\minipc\minipc.ps1 status'
+```
+
+| 명령 | 하는 일 |
+|---|---|
+| `status` | 가동 시간·재부팅 대기·CPU/메모리/디스크, 사이트 5개 로컬 응답·작업 상태, lucky cron 결과, 서비스, 최근 업데이트 |
+| `policy` | 전원·업데이트 정책 적용 (다시 실행해도 안전) |
+| `updates` / `updates-install` | 대기 중인 Windows 업데이트 목록 / 지금 설치 (재부팅은 안 함) |
+| `reboot [초]` / `reboot-cancel` | 예약 재부팅(기본 60초) / 취소. 모든 사이트가 1~2분 멈춤 |
+| `logs` | 웹·백엔드·lucky·robotics 감독 로그 끝부분 |
+
+적용된 정책 (2026-12-11 `policy`):
+- 전원: 전원 연결 시 절전·최대 절전·디스크 끄기 안 함, 빠른 시작 끔.
+- Windows 업데이트: **매일 04:00 자동 설치, 재부팅이 필요하면 04:15 재부팅** (로그인 상태여도). 드라이버 자동 업데이트 제외, 기능(대형) 업데이트 90일 미룸, 사용 시간 08~02시.
+- 재부팅 뒤에는 작업(부팅 시 시작)·`Cloudflared` 서비스(자동)가 로그인 없이 다시 올라온다.
+- SSH: 키 로그인만 (`PasswordAuthentication no`, `KbdInteractiveAuthentication no`), 방화벽 LAN 만.
+- 정전 뒤 자동 켜짐은 BIOS 설정(“AC Power Recovery / Restore on AC Power Loss” → Power On)이라 원격으로 못 함 — 미니PC 앞에서 한 번 설정.
 
 ## 자동 업데이트 (`deploy/windows-web/run-web.ps1`)
 

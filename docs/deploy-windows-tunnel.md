@@ -1,5 +1,8 @@
 # 백엔드 배포 — Windows PC + Cloudflare Tunnel
 
+> **2026-12-11부터 백엔드는 미니PC(`C:\vmoa`)에서 돈다** — [deploy-minipc-web.md](./deploy-minipc-web.md) "백엔드". 터널도 미니PC 의 `vmoa-web` 이 `api.vmoa.live` 를 받는다.
+> 이 문서의 스크립트·운영 방법은 그대로 쓰되 경로를 `C:\vmoa` 로, 접속은 RDP 대신 `ssh vmoa-mini` 로 읽는다. 아래 `vmoa` 터널·예전 배포 PC(192.168.0.8, `ssh vmoa-api`)는 예비.
+
 > `server/`(수집기 + SQLite + API)를 **사무실/집의 Windows PC**에서 상시 실행하고,
 > Cloudflare Tunnel 로 `https://api.vmoa.live` 에 공개한다. 웹(`web/`)은 Vercel 그대로.
 > 개발 PC 와 배포 PC 가 떨어져 있어도 **GitHub push 만 하면 배포 PC 가 알아서 업데이트**한다.

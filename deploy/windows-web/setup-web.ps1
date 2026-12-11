@@ -7,7 +7,7 @@
     1. Node·Git 확인, SYSTEM 계정이 저장소를 다룰 수 있게 git safe.directory 등록
     2. C:\vmoa-web 준비 — 감독 스크립트 복사, web.env 저장 (Administrators·SYSTEM 만 읽기)
     3. 절전 끔
-    4. cloudflared 설치 + 터널 서비스 (web.vmoa.live · vmoa.live · www.vmoa.live → localhost:3000, manyage.com 사이트들 → 3001~3003)
+    4. cloudflared 설치 + 터널 서비스 (web.vmoa.live · vmoa.live · www.vmoa.live → localhost:3000, api.vmoa.live → 4000(백엔드), manyage.com 사이트들 → 3001~3003)
     5. 작업 스케줄러 'VMOA-Web' 등록·시작 (첫 빌드는 감독이 한다 — N150 기준 몇 분)
 #>
 param(
@@ -16,7 +16,7 @@ param(
   [Parameter(Mandatory = $true)][string]$EnvFile,
   [string]$TunnelCredFile = '',
   # 'host' = VMOA 포트, 'host=port' = 같은 터널로 받는 다른 사이트 (setup-site.ps1 로 올린 것)
-  [string[]]$Hosts = @('web.vmoa.live', 'vmoa.live', 'www.vmoa.live',
+  [string[]]$Hosts = @('web.vmoa.live', 'vmoa.live', 'www.vmoa.live', 'api.vmoa.live=4000',
     'manyage.com=3001', 'www.manyage.com=3001', 'lab.manyage.com=3002', 'portfolio.manyage.com=3003'),
   [string]$RepoUrl = 'https://github.com/dialer77/VtuberCommunity.git'
 )
