@@ -41,7 +41,8 @@
 
 - 다른 사이트 감독도 `C:\vmoa-web\run-web.ps1` · `static-server.mjs` 를 같이 쓴다 (VMOA push 로 이 둘이 바뀌면 VMOA 감독이 복사. 다른 감독은 다음 재시작 때 새 버전).
 - 정적 사이트는 `static-server.mjs` 가 서비스 — 각 사이트 `vercel.json` 의 `cleanUrls`·`headers` 를 그대로 읽는다.
-- `C:\sites\lucky\web.env`: `UPSTASH_REDIS_REST_URL`/`_TOKEN`, `SITE_ENV=production`(IndexNow), `CRON_SECRET`, `TWELVEDATA_API_KEY`, `COINGECKO_API_KEY`. **값을 바꾸면 다시 빌드해야 한다** — 정적으로 굳은 ISR 페이지가 갱신 때 DYNAMIC_SERVER_USAGE 로 실패해 옛 페이지를 계속 냄. 무중단 재빌드: 서비스 중 사본의 `C:\sites\lucky\<active>.sha` 에 `HEAD~1` sha 를 적으면 감독이 쉬는 사본에서 빌드해 교체.
+- lucky 데이터(로또 회차·시세 캐시)는 2026-12-11 Vercel Upstash 에서 미니PC 로컬 SQLite `C:\sites\lucky\data\kv.sqlite` 로 옮김 (`LOCAL_KV_PATH`, 두 사본이 같은 파일을 씀, 약 1,300키). Vercel 예비본은 Upstash 를 계속 쓰고 Vercel Cron 이 갱신 — Upstash 스토어 `upstash-kv-copper-candle` 은 지우지 말 것. 백업은 이 파일 복사.
+- `C:\sites\lucky\web.env`: `LOCAL_KV_PATH`, `SITE_ENV=production`(IndexNow), `CRON_SECRET`, `TWELVEDATA_API_KEY`, `COINGECKO_API_KEY`. **값을 바꾸면 다시 빌드해야 한다** — 정적으로 굳은 ISR 페이지가 갱신 때 DYNAMIC_SERVER_USAGE 로 실패해 옛 페이지를 계속 냄. 무중단 재빌드: 서비스 중 사본의 `C:\sites\lucky\<active>.sha` 에 `HEAD~1` sha 를 적으면 감독이 쉬는 사본에서 빌드해 교체.
 - lucky 로또 일일 동기화: 작업 `Site-Lucky-Cron` 매일 06:00 → `C:\sites\lucky\cron.ps1` → `/api/cron/lotto` (예전 Vercel Cron). 로그 `C:\sites\lucky\logs\cron.log`.
 - robotics-lab 은 비공개 저장소 — GitHub 배포 키(읽기 전용, "vmoa-mini") `C:\sites\robotics\deploy_key`, `web.env` 의 `GIT_SSH_COMMAND` 로 받는다.
 - www.manyage.com → manyage.com 308 은 lucky `next.config.ts` redirects 가 한다.
