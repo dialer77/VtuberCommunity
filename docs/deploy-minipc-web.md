@@ -37,6 +37,7 @@
 |---|---|---|---|---|
 | vmoa.live · www · web | 3000 | `VMOA-Web` | `C:\vmoa-web` | VtuberCommunity push (`web/`) |
 | api.vmoa.live | 4000 | `VMOA-Server` (백엔드) | `C:\vmoa` | VtuberCommunity push (`server/`) → 감독이 pull·재시작 |
+| gitea.manyage.com | 3300 | 서비스 `gitea` (개인 git 서버, 2026-12-11) | `C:\gitea` | 배포 없음 — 설명은 `C:\01_Work\INFRA.md` "Gitea" |
 | manyage.com · www | 3001 | `Site-Lucky` (Next.js) | `C:\sites\lucky` | luckyNumberPage push → 자동 빌드·교체 |
 | lab.manyage.com | 3002 | `Site-Robotics` (정적, `npm run build` → `dist`) | `C:\sites\robotics` | robotics-lab push → 자동 빌드·교체 |
 | portfolio.manyage.com | 3003 | `Site-Portfolio` (정적 폴더) | `C:\sites\portfolio\site` | `92_Resume\deploy-site.ps1` (git 없음, 파일 업로드) |

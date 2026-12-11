@@ -28,14 +28,16 @@ $Sites = @(
   @{ Name = 'api.vmoa.live'; Port = 4000; Path = '/health'; Task = 'VMOA-Server' },
   @{ Name = 'manyage.com'; Port = 3001; Path = '/'; Task = 'Site-Lucky' },
   @{ Name = 'lab.manyage.com'; Port = 3002; Path = '/'; Task = 'Site-Robotics' },
-  @{ Name = 'portfolio.manyage.com'; Port = 3003; Path = '/'; Task = 'Site-Portfolio' }
+  @{ Name = 'portfolio.manyage.com'; Port = 3003; Path = '/'; Task = 'Site-Portfolio' },
+  @{ Name = 'gitea.manyage.com'; Port = 3300; Path = '/'; Service = 'gitea' }
 )
 $Logs = @(
   'C:\vmoa-web\logs\supervisor.log',
   'C:\vmoa\server\data\logs\supervisor.log',
   'C:\sites\lucky\logs\supervisor.log',
   'C:\sites\lucky\logs\cron.log',
-  'C:\sites\robotics\logs\supervisor.log'
+  'C:\sites\robotics\logs\supervisor.log',
+  'C:\gitea\log\gitea.log'
 )
 
 function Section($m) { Write-Output ''; Write-Output "== $m" }
@@ -59,8 +61,13 @@ function Show-Status {
   Section '사이트 (로컬 응답)'
   foreach ($s in $Sites) {
     $code = try { (Invoke-WebRequest ('http://127.0.0.1:{0}{1}' -f $s.Port, $s.Path) -UseBasicParsing -TimeoutSec 10 -MaximumRedirection 0).StatusCode } catch { if ($_.Exception.Response) { [int]$_.Exception.Response.StatusCode } else { 'ERR' } }
-    $task = Get-ScheduledTask -TaskName $s.Task -ErrorAction SilentlyContinue
-    '{0,-22} :{1}  {2,-4} 작업 {3}={4}' -f $s.Name, $s.Port, $code, $s.Task, $(if ($task) { $task.State } else { '없음' })
+    if ($s.Service) {
+      $sv = Get-Service $s.Service -ErrorAction SilentlyContinue
+      '{0,-22} :{1}  {2,-4} 서비스 {3}={4}' -f $s.Name, $s.Port, $code, $s.Service, $(if ($sv) { $sv.Status } else { '없음' })
+    } else {
+      $task = Get-ScheduledTask -TaskName $s.Task -ErrorAction SilentlyContinue
+      '{0,-22} :{1}  {2,-4} 작업 {3}={4}' -f $s.Name, $s.Port, $code, $s.Task, $(if ($task) { $task.State } else { '없음' })
+    }
   }
   $cron = Get-ScheduledTask -TaskName 'Site-Lucky-Cron' -ErrorAction SilentlyContinue
   if ($cron) { $i = $cron | Get-ScheduledTaskInfo; 'Site-Lucky-Cron 마지막 {0:MM-dd HH:mm} 결과 {1}' -f $i.LastRunTime, $i.LastTaskResult }
