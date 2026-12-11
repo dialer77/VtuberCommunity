@@ -289,6 +289,6 @@ Write-Host ''
 Write-Host '================ 설치 완료 ================' -ForegroundColor Cyan
 Write-Host ('Cloudflare Public Hostname : {0}  ->  http://localhost:{1}' -f $pubHost, $Port)
 Write-Host ('Vercel BACKEND_URL         : https://{0}' -f $pubHost)
-Write-Host ('Vercel INTERNAL_SECRET     : {0}' -f $secret)
+Write-Host ('INTERNAL_SECRET            : {0}… (전체 값은 server\.env — 화면·로그에 남기지 않음)' -f $secret.Substring(0, [Math]::Min(6, $secret.Length)))
 Write-Host '상태 확인 : powershell -ExecutionPolicy Bypass -File deploy\windows\status.ps1'
 Write-Host '서버 재시작: powershell -ExecutionPolicy Bypass -File deploy\windows\restart.ps1'
