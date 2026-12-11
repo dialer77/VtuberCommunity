@@ -38,7 +38,7 @@ $Logs = @(
   'C:\sites\robotics\logs\supervisor.log'
 )
 
-function H($m) { Write-Output ''; Write-Output "== $m" }
+function Section($m) { Write-Output ''; Write-Output "== $m" }
 
 function Test-PendingReboot {
   (Test-Path 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\WindowsUpdate\Auto Update\RebootRequired') -or
@@ -48,7 +48,7 @@ function Test-PendingReboot {
 function Show-Status {
   $os = Get-CimInstance Win32_OperatingSystem
   $up = (Get-Date) - $os.LastBootUpTime
-  H '시스템'
+  Section '시스템'
   '{0} ({1})' -f $os.Caption, $os.Version
   '부팅 {0:yyyy-MM-dd HH:mm} · 가동 {1}일 {2}시간' -f $os.LastBootUpTime, $up.Days, $up.Hours
   '재부팅 대기: {0}' -f $(if (Test-PendingReboot) { '예 (다음 04:00 자동 재부팅)' } else { '아니오' })
@@ -56,7 +56,7 @@ function Show-Status {
   '메모리 {0:N1} / {1:N1} GB 사용 · CPU {2}%' -f (($os.TotalVisibleMemorySize - $os.FreePhysicalMemory) / 1MB), ($os.TotalVisibleMemorySize / 1MB), $cpu
   Get-PSDrive C | ForEach-Object { '디스크 C: {0:N0} GB 남음 / {1:N0} GB' -f ($_.Free / 1GB), (($_.Used + $_.Free) / 1GB) }
 
-  H '사이트 (로컬 응답)'
+  Section '사이트 (로컬 응답)'
   foreach ($s in $Sites) {
     $code = try { (Invoke-WebRequest ('http://127.0.0.1:{0}{1}' -f $s.Port, $s.Path) -UseBasicParsing -TimeoutSec 10 -MaximumRedirection 0).StatusCode } catch { if ($_.Exception.Response) { [int]$_.Exception.Response.StatusCode } else { 'ERR' } }
     $task = Get-ScheduledTask -TaskName $s.Task -ErrorAction SilentlyContinue
@@ -65,20 +65,20 @@ function Show-Status {
   $cron = Get-ScheduledTask -TaskName 'Site-Lucky-Cron' -ErrorAction SilentlyContinue
   if ($cron) { $i = $cron | Get-ScheduledTaskInfo; 'Site-Lucky-Cron 마지막 {0:MM-dd HH:mm} 결과 {1}' -f $i.LastRunTime, $i.LastTaskResult }
 
-  H '서비스'
+  Section '서비스'
   foreach ($n in 'cloudflared', 'sshd', 'wuauserv') {
     $sv = Get-Service $n -ErrorAction SilentlyContinue
     if ($sv) { '{0,-12} {1} ({2})' -f $n, $sv.Status, $sv.StartType }
   }
 
-  H 'Windows 업데이트'
+  Section 'Windows 업데이트'
   $au = Get-ItemProperty 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate\AU' -ErrorAction SilentlyContinue
   if ($au.AUOptions -eq 4) { '정책: 매일 {0:00}:00 자동 설치·필요 시 재부팅' -f $au.ScheduledInstallTime } else { '정책: 기본값 (policy 로 적용 필요)' }
   Get-HotFix | Sort-Object InstalledOn -Descending | Select-Object -First 3 | ForEach-Object { '{0} {1:yyyy-MM-dd}' -f $_.HotFixID, $_.InstalledOn }
 }
 
 function Set-Policy {
-  H '전원 (전원 연결 시)'
+  Section '전원 (전원 연결 시)'
   & powercfg /change standby-timeout-ac 0
   & powercfg /change hibernate-timeout-ac 0
   & powercfg /change disk-timeout-ac 0
@@ -87,10 +87,11 @@ function Set-Policy {
   Set-ItemProperty 'HKLM:\SYSTEM\CurrentControlSet\Control\Session Manager\Power' -Name HiberbootEnabled -Value 0 -Type DWord
   '절전·최대 절전·디스크 끄기 안 함, 빠른 시작 끔 (모니터 끄기는 그대로)'
 
-  H 'Windows 업데이트'
+  Section 'Windows 업데이트'
   $wu = 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\WindowsUpdate'
   $au = "$wu\AU"
-  New-Item -Path $au -Force | Out-Null
+  # New-Item -Force 는 있는 키를 비우므로 없을 때만 만든다
+  if (-not (Test-Path $au)) { New-Item -Path $au -Force | Out-Null }
   $v = @{
     NoAutoUpdate                           = 0
     AUOptions                              = 4   # 자동 다운로드 + 예약 설치
@@ -101,7 +102,6 @@ function Set-Policy {
     NoAutoRebootWithLoggedOnUsers          = 0   # 원격 데스크톱 로그인 남아 있어도 예약 재부팅
   }
   foreach ($k in $v.Keys) { Set-ItemProperty -Path $au -Name $k -Value $v[$k] -Type DWord }
-  New-Item -Path $wu -Force | Out-Null
   Set-ItemProperty -Path $wu -Name ExcludeWUDriversInQualityUpdate -Value 1 -Type DWord   # 드라이버는 자동 업데이트 안 함
   Set-ItemProperty -Path $wu -Name DeferFeatureUpdates -Value 1 -Type DWord               # 큰 기능 업데이트는 90일 미룸
   Set-ItemProperty -Path $wu -Name DeferFeatureUpdatesPeriodInDays -Value 90 -Type DWord
@@ -123,7 +123,7 @@ switch ($Command) {
   'status' { Show-Status }
   'policy' { Set-Policy }
   'updates' {
-    H '설치 대기 업데이트'
+    Section '설치 대기 업데이트'
     $u = Get-PendingUpdates
     if ($u.Count -eq 0) { '없음' } else { foreach ($x in $u) { '- ' + $x.Title } }
     '재부팅 대기: {0}' -f (Test-PendingReboot)
@@ -146,7 +146,7 @@ switch ($Command) {
   'logs' {
     foreach ($l in $Logs) {
       if (-not (Test-Path $l)) { continue }
-      H $l
+      Section $l
       # 감독 로그는 SYSTEM 이 기본 인코딩(cp949)으로 쓴다
       Get-Content $l -Tail 5 -Encoding Default
     }
